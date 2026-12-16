@@ -1,28 +1,26 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PauseCircle
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,212 +28,172 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.ScheduleConfig
-import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.SkeuoHairline
 import com.example.ui.theme.SkeuoSwitch
-import com.example.ui.theme.skeuoInset
-import com.example.ui.theme.skeuoRaised
 import com.example.util.FormatUtils
 
+/**
+ * Compact automation status card on the overview screen.
+ * Tapping the row opens the Rules tab; the trailing switch toggles scheduling directly.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HeroAutomationCard(
     config: ScheduleConfig,
     lastRunTimestamp: Long,
     onToggleAutomation: (Boolean) -> Unit,
+    onOpenRules: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val isEnabled = config.isEnabled
     val context = LocalContext.current
+    val hasAnyTarget = config.cleanApksEnabled ||
+        config.cleanVideosEnabled ||
+        config.cleanOtherFilesEnabled ||
+        config.cleanScreenshotsEnabled
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .skeuoRaised(
-                cornerRadius = 14.dp,
-                accent = if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else null,
-                elevation = 8.dp
-            )
-            .testTag("hero_automation_card")
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+    Column(modifier = modifier.fillMaxWidth()) {
+        SkeuoSectionHeader(title = stringResource(R.string.section_automation))
+        SkeuoPanel(
+            modifier = Modifier.testTag("hero_automation_card"),
+            accent = if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else null
         ) {
-            // Main Switch Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .skeuoRaised(
-                                cornerRadius = 19.dp,
-                                tint = if (isEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                accent = if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else null,
-                                elevation = 3.dp
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (isEnabled) Icons.Default.CheckCircle else Icons.Default.PauseCircle,
-                            contentDescription = stringResource(
-                                if (isEnabled) R.string.active else R.string.paused
-                            ),
-                            tint = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 68.dp)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = LocalIndication.current,
+                            onClick = onOpenRules
                         )
-                    }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(
-                                    if (isEnabled) R.string.automation_active_title
-                                    else R.string.automation_paused_title
-                                ),
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            // Status Pill (recessed readout)
-                            Box(
-                                modifier = Modifier.skeuoInset(
-                                    cornerRadius = 4.dp,
-                                    fill = if (isEnabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                                    accent = if (isEnabled) MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f) else null
-                                ).padding(horizontal = 5.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        if (isEnabled) R.string.status_workmanager else R.string.status_standby
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 8.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.5.sp
-                                    ),
-                                    color = if (isEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                        .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SkeuoSoftIcon(
+                        icon = if (isEnabled) Icons.Default.CheckCircle else Icons.Default.PauseCircle,
+                        tint = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        containerColor = if (isEnabled) {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
                         }
-
-                        Spacer(modifier = Modifier.height(2.dp))
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (isEnabled) R.string.automation_active_title
+                                else R.string.automation_paused_title
+                            ),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 15.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Text(
                             text = if (isEnabled) {
                                 FormatUtils.formatScheduleSummary(context, config)
                             } else {
-                                stringResource(R.string.automation_off_hint)
+                                stringResource(R.string.open_rules_hint)
                             },
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    SkeuoSwitch(
+                        checked = isEnabled,
+                        onCheckedChange = onToggleAutomation,
+                        modifier = Modifier.testTag("automation_toggle"),
+                        checkedColor = MaterialTheme.colorScheme.primary
+                    )
                 }
 
-                SkeuoSwitch(
-                    checked = isEnabled,
-                    onCheckedChange = onToggleAutomation,
-                    modifier = Modifier.testTag("automation_toggle"),
-                    checkedColor = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            AnimatedVisibility(visible = isEnabled) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SkeuoDivider()
-                    // Next execution & active targets (stacked so long badge sets wrap cleanly)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 9.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Schedule,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.next_execution),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium
+                AnimatedVisibility(visible = isEnabled) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        SkeuoHairline(modifier = Modifier.padding(horizontal = 16.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 12.dp,
+                                    bottom = if (hasAnyTarget) 10.dp else 14.dp
                                 ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = stringResource(R.string.next_run_label),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = FormatUtils.formatNextScheduledExecution(context, config, lastRunTimestamp),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp
                                 ),
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            if (config.cleanApksEnabled) {
-                                TargetBadge(stringResource(R.string.apk_badge), MaterialTheme.colorScheme.primary)
-                            }
-                            if (config.cleanVideosEnabled) {
-                                TargetBadge(stringResource(R.string.badge_videos), MaterialTheme.colorScheme.primary)
-                            }
-                            if (config.cleanOtherFilesEnabled) {
-                                TargetBadge(stringResource(R.string.badge_other_files), MaterialTheme.colorScheme.primary)
-                            }
-                            if (config.cleanScreenshotsEnabled) {
-                                TargetBadge(
-                                    stringResource(R.string.shots_badge, config.screenshotMaxAgeDays),
-                                    MaterialTheme.colorScheme.secondary
-                                )
+                        if (hasAnyTarget) {
+                            FlowRow(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (config.cleanApksEnabled) {
+                                    SkeuoTag(
+                                        text = stringResource(R.string.apk_badge),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                if (config.cleanVideosEnabled) {
+                                    SkeuoTag(
+                                        text = stringResource(R.string.badge_videos),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                if (config.cleanOtherFilesEnabled) {
+                                    SkeuoTag(
+                                        text = stringResource(R.string.badge_other_files),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                if (config.cleanScreenshotsEnabled) {
+                                    SkeuoTag(
+                                        text = stringResource(R.string.shots_badge, config.screenshotMaxAgeDays),
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TargetBadge(text: String, color: androidx.compose.ui.graphics.Color) {
-    Box(
-        modifier = Modifier
-            .skeuoRaised(cornerRadius = 4.dp, tint = color.copy(alpha = 0.18f), accent = color.copy(alpha = 0.55f), elevation = 1.dp)
-            .padding(horizontal = 5.dp, vertical = 2.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
-            color = color
-        )
     }
 }

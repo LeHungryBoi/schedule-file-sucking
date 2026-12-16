@@ -32,10 +32,14 @@ import kotlinx.coroutines.launch
 
 enum class AppTab {
     OVERVIEW,
-    LEADERBOARD,
     FILES,
     SCHEDULE,
     HISTORY
+}
+
+enum class FilesSegment {
+    FOLDER,
+    SCREENSHOTS
 }
 
 enum class ScreenshotFilter {
@@ -82,6 +86,7 @@ data class UiState(
     val hasStorageAccess: Boolean = false,
     val statusMessage: String? = null,
     val selectedTab: AppTab = AppTab.OVERVIEW,
+    val filesSegment: FilesSegment = FilesSegment.FOLDER,
     val screenshotFilter: ScreenshotFilter = ScreenshotFilter.ALL
 ) {
     val scannedFolderFiles: List<ApkFileInfo>
@@ -154,6 +159,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectTab(tab: AppTab) {
         _uiState.update { it.copy(selectedTab = tab) }
+    }
+
+    fun selectFilesSegment(segment: FilesSegment) {
+        _uiState.update { it.copy(filesSegment = segment) }
+    }
+
+    fun openFiles(segment: FilesSegment) {
+        _uiState.update { it.copy(selectedTab = AppTab.FILES, filesSegment = segment) }
     }
 
     fun setScreenshotFilter(filter: ScreenshotFilter) {

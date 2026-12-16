@@ -220,4 +220,33 @@
     <string name="day_short_thursday">Thu</string>
     <string name="day_short_friday">Fri</string>
     <string name="day_short_saturday">Sat</string>
+
+    <string name="section_automation">Automation</string>
+    <string name="section_queued_items">Ready to clean</string>
+    <string name="section_schedule">Schedule</string>
+    <string name="section_conditions">Conditions</string>
+    <string name="section_storage">Storage</string>
+    <string name="section_lifetime_stats">Lifetime totals</string>
+    <string name="section_activity_log">Activity log</string>
+    <string name="segment_folder">Folder</string>
+    <string name="segment_screenshots">Screenshots</string>
+    <string name="items_ready">%1$d item(s) ready</string>
+    <string name="all_clear">All clear</string>
+    <string name="item_count_short">%1$d item(s)</string>
+    <string name="clean_folder_files_button">Clean %1$d File(s) (%2$s)</string>
+    <string name="mode_interval_short">Interval</string>
+    <string name="mode_weekly_short">Weekly</string>
+    <string name="older_than_days">Older than %1$d day(s)</string>
+    <string name="hour_label">Hour</string>
+    <string name="minute_label">Minute</string>
+    <string name="decrease_hour">Decrease hour</string>
+    <string name="increase_hour">Increase hour</string>
+    <string name="decrease_minute">Decrease minute</string>
+    <string name="increase_minute">Increase minute</string>
+    <string name="total_reclaimable_label">Reclaimable storage</string>
+    <string name="next_run_label">Next run</string>
+    <string name="open_rules_hint">Configure schedule &amp; targets</string>
+    <string name="and_connector_spaced">&#160;and&#160;</string>
+    <string name="screenshots_summary_meta">%1$d expired · %2$d total</string>
+    <string name="files_summary_meta">%1$d file(s)</string>
 </resources>

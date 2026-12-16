@@ -1,7 +1,6 @@
 package com.example.ui.theme
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -296,31 +297,44 @@ fun SkeuoSwitch(
 
     Box(
         modifier = modifier
-            .size(width = 48.dp, height = 28.dp)
-            .skeuoInset(
-                cornerRadius = 14.dp,
-                fill = trackColor,
-                accent = if (checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else null
-            )
-            .clickable(
-                enabled = enabled && onCheckedChange != null,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {
-                onCheckedChange?.invoke(!checked)
-            },
-        contentAlignment = Alignment.CenterStart
+            .then(
+                if (onCheckedChange != null) {
+                    Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clickable(
+                            enabled = enabled,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(bounded = false, radius = 24.dp)
+                        ) {
+                            onCheckedChange.invoke(!checked)
+                        }
+                } else {
+                    Modifier
+                }
+            ),
+        contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .offset(x = thumbOffset)
-                .size(22.dp)
-                .skeuoRaised(
-                    cornerRadius = 11.dp,
-                    tint = if (checked) Color(0xFFFFFBFE) else Color(0xFFECE6F0),
-                    elevation = 3.dp
-                )
-        )
+                .size(width = 48.dp, height = 28.dp)
+                .skeuoInset(
+                    cornerRadius = 14.dp,
+                    fill = trackColor,
+                    accent = if (checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else null
+                ),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = thumbOffset)
+                    .size(22.dp)
+                    .skeuoRaised(
+                        cornerRadius = 11.dp,
+                        tint = if (checked) Color(0xFFFFFBFE) else Color(0xFFECE6F0),
+                        elevation = 3.dp
+                    )
+            )
+        }
     }
 }
 
@@ -333,27 +347,39 @@ fun SkeuoCheckbox(
 ) {
     Box(
         modifier = modifier
-            .size(22.dp)
-            .skeuoInset(
-                cornerRadius = 5.dp,
-                fill = if (checked) accent else MaterialTheme.colorScheme.surface
-            )
-            .clickable(
-                enabled = onCheckedChange != null,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {
-                onCheckedChange?.invoke(!checked)
-            },
+            .then(
+                if (onCheckedChange != null) {
+                    Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(bounded = false, radius = 24.dp)
+                        ) {
+                            onCheckedChange.invoke(!checked)
+                        }
+                } else {
+                    Modifier
+                }
+            ),
         contentAlignment = Alignment.Center
     ) {
-        if (checked) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(14.dp)
-            )
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .skeuoInset(
+                    cornerRadius = 5.dp,
+                    fill = if (checked) accent else MaterialTheme.colorScheme.surface
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (checked) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }
@@ -446,26 +472,34 @@ fun SkeuoIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     tint: Color = MaterialTheme.colorScheme.surfaceVariant,
-    cornerRadius: Dp = 8.dp,
+    cornerRadius: Dp = 10.dp,
+    visualSize: Dp = 36.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     Box(
         modifier = modifier
-            .skeuoRaised(
-                cornerRadius = cornerRadius,
-                tint = tint,
-                elevation = 2.dp,
-                pressed = pressed
-            )
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
-                indication = LocalIndication.current,
+                indication = ripple(bounded = false, radius = 24.dp),
                 onClick = onClick
             ),
-        contentAlignment = Alignment.Center,
-        content = content
-    )
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(visualSize)
+                .skeuoRaised(
+                    cornerRadius = cornerRadius,
+                    tint = tint,
+                    elevation = 2.dp,
+                    pressed = pressed && enabled
+                ),
+            contentAlignment = Alignment.Center,
+            content = content
+        )
+    }
 }

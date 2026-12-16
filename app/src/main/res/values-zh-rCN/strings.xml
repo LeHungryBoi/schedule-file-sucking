@@ -220,4 +220,33 @@
     <string name="day_short_thursday">周四</string>
     <string name="day_short_friday">周五</string>
     <string name="day_short_saturday">周六</string>
+
+    <string name="section_automation">自动化</string>
+    <string name="section_queued_items">待清理项目</string>
+    <string name="section_schedule">执行计划</string>
+    <string name="section_conditions">运行条件</string>
+    <string name="section_storage">存储位置</string>
+    <string name="section_lifetime_stats">累计统计</string>
+    <string name="section_activity_log">执行记录</string>
+    <string name="segment_folder">文件夹</string>
+    <string name="segment_screenshots">截图</string>
+    <string name="items_ready">%1$d 个项目待清理</string>
+    <string name="all_clear">已全部清理</string>
+    <string name="item_count_short">%1$d 项</string>
+    <string name="clean_folder_files_button">清理 %1$d 个文件（%2$s）</string>
+    <string name="mode_interval_short">按间隔</string>
+    <string name="mode_weekly_short">按星期</string>
+    <string name="older_than_days">超过 %1$d 天</string>
+    <string name="hour_label">时</string>
+    <string name="minute_label">分</string>
+    <string name="decrease_hour">减少小时</string>
+    <string name="increase_hour">增加小时</string>
+    <string name="decrease_minute">减少分钟</string>
+    <string name="increase_minute">增加分钟</string>
+    <string name="total_reclaimable_label">可释放空间</string>
+    <string name="next_run_label">下次执行</string>
+    <string name="open_rules_hint">配置计划与清理目标</string>
+    <string name="and_connector_spaced">和</string>
+    <string name="screenshots_summary_meta">%1$d 张过期 · 共 %2$d 张</string>
+    <string name="files_summary_meta">%1$d 个文件</string>
 </resources>
