@@ -1,8 +1,6 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,21 +14,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -40,6 +32,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.ScheduleConfig
+import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.SkeuoSwitch
+import com.example.ui.theme.skeuoInset
+import com.example.ui.theme.skeuoRaised
 import com.example.util.FormatUtils
 
 @Composable
@@ -51,31 +47,22 @@ fun HeroAutomationCard(
 ) {
     val isEnabled = config.isEnabled
     val context = LocalContext.current
-    val borderColor = if (isEnabled) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-    }
 
-    Card(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .border(
-                width = 1.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(10.dp)
+            .skeuoRaised(
+                cornerRadius = 14.dp,
+                accent = if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else null,
+                elevation = 8.dp
             )
-            .testTag("hero_automation_card"),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+            .testTag("hero_automation_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Main Switch Row
             Row(
@@ -89,17 +76,12 @@ fun HeroAutomationCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (isEnabled) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceVariant
-                            )
-                            .border(
-                                1.dp,
-                                if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                CircleShape
+                            .size(38.dp)
+                            .skeuoRaised(
+                                cornerRadius = 19.dp,
+                                tint = if (isEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                accent = if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else null,
+                                elevation = 3.dp
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -109,7 +91,7 @@ fun HeroAutomationCard(
                                 if (isEnabled) R.string.active else R.string.paused
                             ),
                             tint = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
 
@@ -129,21 +111,13 @@ fun HeroAutomationCard(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            // Status Pill
+                            // Status Pill (recessed readout)
                             Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(
-                                        if (isEnabled) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-                                        else MaterialTheme.colorScheme.surfaceVariant
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (isEnabled) MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)
-                                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                        RoundedCornerShape(3.dp)
-                                    )
-                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                                modifier = Modifier.skeuoInset(
+                                    cornerRadius = 4.dp,
+                                    fill = if (isEnabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                    accent = if (isEnabled) MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f) else null
+                                ).padding(horizontal = 5.dp, vertical = 2.dp)
                             ) {
                                 Text(
                                     text = stringResource(
@@ -172,32 +146,23 @@ fun HeroAutomationCard(
                     }
                 }
 
-                Switch(
+                SkeuoSwitch(
                     checked = isEnabled,
                     onCheckedChange = onToggleAutomation,
                     modifier = Modifier.testTag("automation_toggle"),
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.primary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
-                        uncheckedThumbColor = MaterialTheme.colorScheme.outline
-                    )
+                    checkedColor = MaterialTheme.colorScheme.primary
                 )
             }
 
             AnimatedVisibility(visible = isEnabled) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkeuoDivider()
                     // Next execution & cleaners strip
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                            .border(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                RoundedCornerShape(6.dp)
-                            )
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -231,33 +196,39 @@ fun HeroAutomationCard(
 
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (config.cleanApksEnabled) {
-                                Box(
-                                    modifier = Modifier
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(3.dp))
-                                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(3.dp))
-                                        .padding(horizontal = 4.dp, vertical = 1.dp)
-                                ) {
-                                    Text(stringResource(R.string.apk_badge), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
-                                }
+                                TargetBadge(stringResource(R.string.apk_badge), MaterialTheme.colorScheme.primary)
+                            }
+                            if (config.cleanVideosEnabled) {
+                                TargetBadge(stringResource(R.string.badge_videos), MaterialTheme.colorScheme.primary)
+                            }
+                            if (config.cleanOtherFilesEnabled) {
+                                TargetBadge(stringResource(R.string.badge_other_files), MaterialTheme.colorScheme.primary)
                             }
                             if (config.cleanScreenshotsEnabled) {
-                                Box(
-                                    modifier = Modifier
-                                        .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f), RoundedCornerShape(3.dp))
-                                        .border(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f), RoundedCornerShape(3.dp))
-                                        .padding(horizontal = 4.dp, vertical = 1.dp)
-                                ) {
-                                    Text(
-                                        stringResource(R.string.shots_badge, config.screenshotMaxAgeDays),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
-                                }
+                                TargetBadge(
+                                    stringResource(R.string.shots_badge, config.screenshotMaxAgeDays),
+                                    MaterialTheme.colorScheme.secondary
+                                )
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TargetBadge(text: String, color: androidx.compose.ui.graphics.Color) {
+    Box(
+        modifier = Modifier
+            .skeuoRaised(cornerRadius = 4.dp, tint = color.copy(alpha = 0.18f), accent = color.copy(alpha = 0.55f), elevation = 1.dp)
+            .padding(horizontal = 5.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+            color = color
+        )
     }
 }

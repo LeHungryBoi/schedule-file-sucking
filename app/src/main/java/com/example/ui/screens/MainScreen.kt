@@ -55,6 +55,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -72,6 +74,10 @@ import com.example.ui.components.QuickCleanCard
 import com.example.ui.components.ScheduleConfigCard
 import com.example.ui.components.ScreenshotLeaderboardCard
 import com.example.ui.components.StorageAccessCard
+import com.example.ui.theme.SkeuoIconButton
+import com.example.ui.theme.skeuoBackgroundBrush
+import com.example.ui.theme.skeuoInset
+import com.example.ui.theme.skeuoRaised
 import com.example.ui.viewmodel.AppTab
 import com.example.ui.viewmodel.MainViewModel
 import com.example.util.FormatUtils
@@ -88,7 +94,7 @@ fun MainScreen(
 
     var showInfoDialog by remember { mutableStateOf(false) }
     var showConfirmCleanDialog by remember { mutableStateOf(false) }
-    var cleanTargetMode by remember { mutableStateOf("ALL") } // "ALL", "APKS", "SCREENSHOTS"
+    var cleanTargetMode by remember { mutableStateOf("ALL") } // "ALL", "FILES", "SCREENSHOTS"
 
     // Request permissions
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -121,6 +127,7 @@ fun MainScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
+                modifier = Modifier.skeuoRaised(cornerRadius = 0.dp, elevation = 4.dp),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
@@ -162,9 +169,10 @@ fun MainScreen(
                     }
                 },
                 actions = {
-                    IconButton(
+                    SkeuoIconButton(
                         onClick = { viewModel.scanAllNow() },
-                        modifier = Modifier.size(36.dp).testTag("top_refresh_btn")
+                        modifier = Modifier.size(34.dp).testTag("top_refresh_btn"),
+                        cornerRadius = 9.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
@@ -173,9 +181,11 @@ fun MainScreen(
                             modifier = Modifier.size(18.dp)
                         )
                     }
-                    IconButton(
+                    Spacer(modifier = Modifier.width(4.dp))
+                    SkeuoIconButton(
                         onClick = { showInfoDialog = true },
-                        modifier = Modifier.size(36.dp).testTag("info_button")
+                        modifier = Modifier.size(34.dp).testTag("info_button"),
+                        cornerRadius = 9.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.Info,
@@ -184,9 +194,11 @@ fun MainScreen(
                             modifier = Modifier.size(18.dp)
                         )
                     }
+                    Spacer(modifier = Modifier.width(4.dp))
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent
                 )
             )
         }
@@ -195,7 +207,7 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background),
+                .background(skeuoBackgroundBrush()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Power-User Segmented Navigation Tabs with 1.dp thin borders
@@ -208,15 +220,9 @@ fun MainScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            RoundedCornerShape(8.dp)
-                        )
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        .skeuoInset(cornerRadius = 10.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     val tabs = listOf(
                         AppTab.OVERVIEW to stringResource(R.string.tab_overview),
@@ -230,19 +236,20 @@ fun MainScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                                    else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
-                                )
-                                .border(
-                                    1.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0f),
-                                    RoundedCornerShape(6.dp)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier.skeuoRaised(
+                                            cornerRadius = 7.dp,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                                            elevation = 2.dp
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
                                 )
                                 .clickable { viewModel.selectTab(tab) }
-                                .padding(vertical = 6.dp)
+                                .padding(vertical = 7.dp)
                                 .testTag("tab_${tab.name.lowercase()}"),
                             contentAlignment = Alignment.Center
                         ) {
@@ -251,7 +258,7 @@ fun MainScreen(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = 11.sp,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
                                     else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
@@ -283,8 +290,11 @@ fun MainScreen(
                         // 2. Quick Clean Card (Dual monitor)
                         item {
                             QuickCleanCard(
-                                apkCount = uiState.scannedApks.size,
-                                apkBytes = uiState.totalApkBytes,
+                                folderFileCount = uiState.enabledFolderFiles.size,
+                                folderFileBytes = uiState.enabledFolderBytes,
+                                apkCount = if (uiState.scheduleConfig.cleanApksEnabled) uiState.scannedApks.size else 0,
+                                videoCount = if (uiState.scheduleConfig.cleanVideosEnabled) uiState.scannedVideos.size else 0,
+                                otherFileCount = if (uiState.scheduleConfig.cleanOtherFilesEnabled) uiState.scannedOtherFiles.size else 0,
                                 expiredScreenshotCount = uiState.expiredScreenshotCount,
                                 expiredScreenshotBytes = uiState.expiredScreenshotBytes,
                                 folderName = uiState.folderDisplayName,
@@ -294,8 +304,8 @@ fun MainScreen(
                                     cleanTargetMode = "ALL"
                                     showConfirmCleanDialog = true
                                 },
-                                onCleanApksOnly = {
-                                    cleanTargetMode = "APKS"
+                                onCleanFolderFilesOnly = {
+                                    cleanTargetMode = "FILES"
                                     showConfirmCleanDialog = true
                                 },
                                 onCleanScreenshotsOnly = {
@@ -329,11 +339,11 @@ fun MainScreen(
                             }
                         }
 
-                        // 4. Detected APKs Preview
-                        if (uiState.scannedApks.isNotEmpty()) {
+                        // 4. Detected Folder Files Preview
+                        if (uiState.scannedFolderFiles.isNotEmpty()) {
                             item {
                                 ApkFileListCard(
-                                    files = uiState.scannedApks,
+                                    files = uiState.scannedFolderFiles,
                                     onDeleteSingle = { viewModel.deleteSingleApk(it) }
                                 )
                             }
@@ -383,6 +393,8 @@ fun MainScreen(
                                 onUpdateTargetTime = { hour, min -> viewModel.updateTargetTime(hour, min) },
                                 onUpdateDayOfWeek = { viewModel.updateDayOfWeek(it) },
                                 onUpdateCleanApks = { viewModel.updateCleanApksEnabled(it) },
+                                onUpdateCleanVideos = { viewModel.updateCleanVideosEnabled(it) },
+                                onUpdateCleanOtherFiles = { viewModel.updateCleanOtherFilesEnabled(it) },
                                 onUpdateCleanScreenshots = { viewModel.updateCleanScreenshotsEnabled(it) },
                                 onUpdateScreenshotRetentionDays = { viewModel.updateScreenshotMaxAgeDays(it) },
                                 onUpdateConstraints = { battery, charging -> viewModel.updateConstraints(battery, charging) },
@@ -419,17 +431,17 @@ fun MainScreen(
     // Confirmation Dialog before Manual Clean
     if (showConfirmCleanDialog) {
         val titleText = when (cleanTargetMode) {
-            "APKS" -> stringResource(R.string.confirm_delete_apks_title)
+            "FILES" -> stringResource(R.string.confirm_delete_files_title)
             "SCREENSHOTS" -> stringResource(R.string.confirm_purge_screenshots_title)
             else -> stringResource(R.string.confirm_full_sweep_title)
         }
 
         val descriptionText = when (cleanTargetMode) {
-            "APKS" -> stringResource(
-                R.string.confirm_delete_apks_message,
-                uiState.scannedApks.size,
+            "FILES" -> stringResource(
+                R.string.confirm_delete_files_message,
+                uiState.enabledFolderFiles.size,
                 uiState.folderDisplayName,
-                FormatUtils.formatBytes(context, uiState.totalApkBytes)
+                FormatUtils.formatBytes(context, uiState.enabledFolderBytes)
             )
             "SCREENSHOTS" -> stringResource(
                 R.string.confirm_purge_screenshots_message,
@@ -439,14 +451,18 @@ fun MainScreen(
             )
             else -> stringResource(
                 R.string.confirm_full_sweep_message,
-                uiState.scannedApks.size,
+                uiState.enabledFolderFiles.size,
                 uiState.expiredScreenshotCount,
-                FormatUtils.formatBytes(context, uiState.totalApkBytes + uiState.expiredScreenshotBytes)
+                FormatUtils.formatBytes(context, uiState.enabledFolderBytes + uiState.expiredScreenshotBytes)
             )
         }
 
         AlertDialog(
             onDismissRequest = { showConfirmCleanDialog = false },
+            modifier = Modifier.skeuoRaised(cornerRadius = 18.dp, elevation = 14.dp),
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp,
+            shape = RoundedCornerShape(18.dp),
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -466,12 +482,14 @@ fun MainScreen(
                     onClick = {
                         showConfirmCleanDialog = false
                         when (cleanTargetMode) {
-                            "APKS" -> viewModel.cleanApksOnly()
+                            "FILES" -> viewModel.cleanFolderFilesOnly()
                             "SCREENSHOTS" -> viewModel.cleanExpiredScreenshotsOnly()
                             else -> viewModel.cleanAllPending()
                         }
                     },
-                    modifier = Modifier.testTag("confirm_clean_button")
+                    modifier = Modifier
+                        .skeuoRaised(cornerRadius = 7.dp, elevation = 2.dp)
+                        .testTag("confirm_clean_button")
                 ) {
                     Text(
                         stringResource(R.string.execute_purge),
@@ -481,7 +499,10 @@ fun MainScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirmCleanDialog = false }) {
+                TextButton(
+                    onClick = { showConfirmCleanDialog = false },
+                    modifier = Modifier.skeuoRaised(cornerRadius = 7.dp, elevation = 2.dp)
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -492,6 +513,10 @@ fun MainScreen(
     uiState.lastCleanResult?.let { result ->
         AlertDialog(
             onDismissRequest = { viewModel.dismissCleanResultDialog() },
+            modifier = Modifier.skeuoRaised(cornerRadius = 18.dp, elevation = 14.dp),
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp,
+            shape = RoundedCornerShape(18.dp),
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -511,6 +536,24 @@ fun MainScreen(
                                 R.string.result_apks,
                                 result.apksDeleted,
                                 FormatUtils.formatBytes(context, result.apkBytes)
+                            )
+                        )
+                    }
+                    if (result.videosDeleted > 0) {
+                        add(
+                            stringResource(
+                                R.string.result_videos,
+                                result.videosDeleted,
+                                FormatUtils.formatBytes(context, result.videoBytes)
+                            )
+                        )
+                    }
+                    if (result.otherFilesDeleted > 0) {
+                        add(
+                            stringResource(
+                                R.string.result_other_files,
+                                result.otherFilesDeleted,
+                                FormatUtils.formatBytes(context, result.otherBytes)
                             )
                         )
                     }
@@ -536,7 +579,9 @@ fun MainScreen(
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.dismissCleanResultDialog() },
-                    modifier = Modifier.testTag("dismiss_result_button")
+                    modifier = Modifier
+                        .skeuoRaised(cornerRadius = 7.dp, elevation = 2.dp)
+                        .testTag("dismiss_result_button")
                 ) {
                     Text(stringResource(R.string.ok), fontWeight = FontWeight.Bold)
                 }
@@ -548,6 +593,10 @@ fun MainScreen(
     if (showInfoDialog) {
         AlertDialog(
             onDismissRequest = { showInfoDialog = false },
+            modifier = Modifier.skeuoRaised(cornerRadius = 18.dp, elevation = 14.dp),
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp,
+            shape = RoundedCornerShape(18.dp),
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -592,7 +641,10 @@ fun MainScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showInfoDialog = false }) {
+                TextButton(
+                    onClick = { showInfoDialog = false },
+                    modifier = Modifier.skeuoRaised(cornerRadius = 7.dp, elevation = 2.dp)
+                ) {
                     Text(stringResource(R.string.understood), fontWeight = FontWeight.Bold)
                 }
             }

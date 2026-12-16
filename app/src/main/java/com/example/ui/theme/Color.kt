@@ -27,8 +27,8 @@ val DarkSurface = Color(0xFF1C2541)
 val DarkSurfaceVariant = Color(0xFF263252)
 val DarkOutline = Color(0xFF3E4F74)
 
-// Light Palette
-val LightBackground = Color(0xFFF8FAFC)
-val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFF1F5F9)
-val LightOutline = Color(0xFFCBD5E1)
+// Light Palette (skeuomorphic cool metal/porcelain)
+val LightBackground = Color(0xFFDCE5F0)
+val LightSurface = Color(0xFFF4F7FB)
+val LightSurfaceVariant = Color(0xFFD2DDEA)
+val LightOutline = Color(0xFF8FA1B8)

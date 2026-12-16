@@ -48,6 +48,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.SkeuoButton
+import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.SkeuoOutlineButton
+import com.example.ui.theme.skeuoRaised
 
 @Composable
 fun StorageAccessCard(
@@ -73,24 +77,16 @@ fun StorageAccessCard(
         onPermissionChanged()
     }
 
-    Card(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(10.dp)
-            )
-            .testTag("storage_access_card"),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+            .skeuoRaised(cornerRadius = 14.dp, elevation = 8.dp)
+            .testTag("storage_access_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -101,17 +97,12 @@ fun StorageAccessCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (hasStorageAccess) MaterialTheme.colorScheme.secondaryContainer
-                                else MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
-                            )
-                            .border(
-                                1.dp,
-                                if (hasStorageAccess) MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)
-                                else MaterialTheme.colorScheme.error.copy(alpha = 0.5f),
-                                CircleShape
+                            .size(30.dp)
+                            .skeuoRaised(
+                                cornerRadius = 15.dp,
+                                tint = if (hasStorageAccess) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
+                                accent = if (hasStorageAccess) MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.error.copy(alpha = 0.5f),
+                                elevation = 2.dp
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -144,19 +135,20 @@ fun StorageAccessCard(
                 }
             }
 
+            SkeuoDivider()
+
             if (hasStorageAccess) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(
+                    SkeuoOutlineButton(
                         onClick = { folderPickerLauncher.launch(null) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(34.dp)
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                            .height(36.dp)
                             .testTag("change_folder_button"),
-                        shape = RoundedCornerShape(6.dp)
+                        cornerRadius = 8.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.FolderOpen,
@@ -168,13 +160,12 @@ fun StorageAccessCard(
                     }
 
                     if (!customFolderUri.isNullOrEmpty()) {
-                        OutlinedButton(
+                        SkeuoOutlineButton(
                             onClick = onResetToDefault,
                             modifier = Modifier
-                                .height(34.dp)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                                .height(36.dp)
                                 .testTag("reset_folder_button"),
-                            shape = RoundedCornerShape(6.dp)
+                            cornerRadius = 8.dp
                         ) {
                             Icon(
                                 imageVector = Icons.Default.RestartAlt,
@@ -195,7 +186,7 @@ fun StorageAccessCard(
                     )
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        Button(
+                        SkeuoButton(
                             onClick = {
                                 try {
                                     val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
@@ -209,12 +200,9 @@ fun StorageAccessCard(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(34.dp)
+                                .height(36.dp)
                                 .testTag("grant_all_files_button"),
-                            shape = RoundedCornerShape(6.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary
-                            )
+                            cornerRadius = 8.dp
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Security,
@@ -225,28 +213,27 @@ fun StorageAccessCard(
                             Text(stringResource(R.string.grant_all_files_access), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp))
                         }
                     } else {
-                        Button(
+                        SkeuoButton(
                             onClick = {
                                 legacyPermissionLauncher.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(34.dp)
+                                .height(36.dp)
                                 .testTag("grant_storage_button"),
-                            shape = RoundedCornerShape(6.dp)
+                            cornerRadius = 8.dp
                         ) {
                             Text(stringResource(R.string.grant_storage_permission), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp))
                         }
                     }
 
-                    OutlinedButton(
+                    SkeuoOutlineButton(
                         onClick = { folderPickerLauncher.launch(null) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(34.dp)
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                            .height(36.dp)
                             .testTag("select_folder_saf_button"),
-                        shape = RoundedCornerShape(6.dp)
+                        cornerRadius = 8.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.CreateNewFolder,

@@ -18,6 +18,8 @@ enum class IntervalUnit(@param:StringRes val labelRes: Int, val daysMultiplier: 
 data class ScheduleConfig(
     val isEnabled: Boolean = false,
     val cleanApksEnabled: Boolean = true,
+    val cleanVideosEnabled: Boolean = false,
+    val cleanOtherFilesEnabled: Boolean = false,
     val cleanScreenshotsEnabled: Boolean = true,
     val screenshotMaxAgeDays: Int = 1, // Keep screenshots up to N days old
     val mode: ScheduleMode = ScheduleMode.INTERVAL,

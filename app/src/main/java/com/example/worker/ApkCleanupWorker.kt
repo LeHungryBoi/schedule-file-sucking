@@ -11,6 +11,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.MainActivity
 import com.example.R
+import com.example.data.model.FolderFileCategory
 import com.example.data.preferences.PreferencesManager
 import com.example.data.storage.ApkScanner
 import com.example.data.storage.ScreenshotScanner
@@ -32,23 +33,47 @@ class ApkCleanupWorker(
         val prefs = PreferencesManager(appContext)
         val config = prefs.scheduleConfigFlow.first()
 
-        if (!config.isEnabled || (!config.cleanApksEnabled && !config.cleanScreenshotsEnabled)) {
-            // Automation disabled or neither cleaner active
+        if (!config.isEnabled ||
+            (!config.cleanApksEnabled && !config.cleanVideosEnabled &&
+                !config.cleanOtherFilesEnabled && !config.cleanScreenshotsEnabled)
+        ) {
+            // Automation disabled or no cleaner active
             return Result.success()
         }
 
         var apksDeleted = 0
         var apkBytes = 0L
+        var videosDeleted = 0
+        var videoBytes = 0L
+        var otherFilesDeleted = 0
+        var otherBytes = 0L
 
-        // 1. Clean APKs if enabled
-        if (config.cleanApksEnabled) {
+        // 1. Clean enabled folder file categories
+        if (config.cleanApksEnabled || config.cleanVideosEnabled || config.cleanOtherFilesEnabled) {
             val customFolderUri = prefs.customFolderUriFlow.first()
             val apkScanner = ApkScanner(appContext)
-            val apkScanResult = apkScanner.scanApkFiles(customFolderUri)
-            if (apkScanResult.files.isNotEmpty()) {
-                val deleteResult = apkScanner.deleteApkFiles(apkScanResult.files)
+            val folderScanResult = apkScanner.scanApkFiles(customFolderUri)
+
+            if (config.cleanApksEnabled) {
+                val deleteResult = apkScanner.deleteApkFiles(
+                    folderScanResult.files.filter { it.category == FolderFileCategory.APK }
+                )
                 apksDeleted = deleteResult.deletedCount
                 apkBytes = deleteResult.bytesReclaimed
+            }
+            if (config.cleanVideosEnabled) {
+                val deleteResult = apkScanner.deleteApkFiles(
+                    folderScanResult.files.filter { it.category == FolderFileCategory.VIDEO }
+                )
+                videosDeleted = deleteResult.deletedCount
+                videoBytes = deleteResult.bytesReclaimed
+            }
+            if (config.cleanOtherFilesEnabled) {
+                val deleteResult = apkScanner.deleteApkFiles(
+                    folderScanResult.files.filter { it.category == FolderFileCategory.OTHER }
+                )
+                otherFilesDeleted = deleteResult.deletedCount
+                otherBytes = deleteResult.bytesReclaimed
             }
         }
 
@@ -67,25 +92,39 @@ class ApkCleanupWorker(
             }
         }
 
-        val totalDeleted = apksDeleted + screenshotsDeleted
-        val totalBytes = apkBytes + screenshotBytes
+        val totalDeleted = apksDeleted + videosDeleted + otherFilesDeleted + screenshotsDeleted
+        val totalBytes = apkBytes + videoBytes + otherBytes + screenshotBytes
 
         // Record history
         prefs.recordCleanupRun(
             apksDeleted = apksDeleted,
+            videosDeleted = videosDeleted,
+            otherFilesDeleted = otherFilesDeleted,
             screenshotsDeleted = screenshotsDeleted,
             bytesReclaimed = totalBytes,
             isAutomated = true
         )
 
         if (config.notifyOnCleanup && totalDeleted > 0) {
-            sendCleanupNotification(apksDeleted, screenshotsDeleted, totalBytes)
+            sendCleanupNotification(
+                apksCount = apksDeleted,
+                videosCount = videosDeleted,
+                otherFilesCount = otherFilesDeleted,
+                screenshotsCount = screenshotsDeleted,
+                bytes = totalBytes
+            )
         }
 
         return Result.success()
     }
 
-    private fun sendCleanupNotification(apksCount: Int, screenshotsCount: Int, bytes: Long) {
+    private fun sendCleanupNotification(
+        apksCount: Int,
+        videosCount: Int,
+        otherFilesCount: Int,
+        screenshotsCount: Int,
+        bytes: Long
+    ) {
         val notificationManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
 
@@ -113,6 +152,8 @@ class ApkCleanupWorker(
         val formattedSize = FormatUtils.formatBytes(appContext, bytes)
         val details = buildList {
             if (apksCount > 0) add(appContext.getString(R.string.notification_apks, apksCount))
+            if (videosCount > 0) add(appContext.getString(R.string.notification_videos, videosCount))
+            if (otherFilesCount > 0) add(appContext.getString(R.string.notification_other_files, otherFilesCount))
             if (screenshotsCount > 0) add(appContext.getString(R.string.notification_screenshots, screenshotsCount))
         }.joinToString(appContext.getString(R.string.and_connector))
 

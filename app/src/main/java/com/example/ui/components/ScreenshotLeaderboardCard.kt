@@ -52,6 +52,11 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.model.ScreenshotFileInfo
+import com.example.ui.theme.SkeuoButton
+import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.SkeuoIconButton
+import com.example.ui.theme.skeuoInset
+import com.example.ui.theme.skeuoRaised
 import com.example.ui.viewmodel.ScreenshotFilter
 import com.example.util.FormatUtils
 
@@ -79,23 +84,15 @@ fun ScreenshotLeaderboardCard(
     }
     val context = LocalContext.current
 
-    Card(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(10.dp)
-            ),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+            .skeuoRaised(cornerRadius = 14.dp, elevation = 8.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Header: Title & Action
@@ -105,13 +102,20 @@ fun ScreenshotLeaderboardCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.AutoDelete,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .skeuoRaised(cornerRadius = 8.dp, tint = MaterialTheme.colorScheme.primaryContainer, elevation = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoDelete,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.leaderboard_title),
                         style = MaterialTheme.typography.titleSmall.copy(
@@ -122,9 +126,10 @@ fun ScreenshotLeaderboardCard(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
+                    SkeuoIconButton(
                         onClick = onRefresh,
-                        modifier = Modifier.size(28.dp).testTag("refresh_screenshots_btn")
+                        modifier = Modifier.size(30.dp).testTag("refresh_screenshots_btn"),
+                        cornerRadius = 8.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
@@ -135,20 +140,14 @@ fun ScreenshotLeaderboardCard(
                 }
             }
 
-            // Retention Rule Chip Selector (Power-user compact selector)
+            SkeuoDivider()
+
+            // Retention Rule Chip Selector (recessed panel)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                        RoundedCornerShape(6.dp)
-                    )
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                        RoundedCornerShape(6.dp)
-                    )
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 9.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -179,19 +178,23 @@ fun ScreenshotLeaderboardCard(
                         val isSelected = retentionDays == days
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.surface
-                                )
-                                .border(
-                                    width = 1.dp,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    shape = RoundedCornerShape(4.dp)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier.skeuoRaised(
+                                            cornerRadius = 5.dp,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                            elevation = 2.dp
+                                        )
+                                    } else {
+                                        Modifier.skeuoInset(
+                                            cornerRadius = 5.dp,
+                                            fill = MaterialTheme.colorScheme.surface
+                                        )
+                                    }
                                 )
                                 .clickable { onRetentionChange(days) }
-                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                                .padding(horizontal = 7.dp, vertical = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -217,18 +220,20 @@ fun ScreenshotLeaderboardCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .border(
-                            1.dp,
-                            if (expiredCount > 0) MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
-                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            RoundedCornerShape(6.dp)
+                        .skeuoInset(
+                            cornerRadius = 8.dp,
+                            fill = if (expiredCount > 0) {
+                                androidx.compose.ui.graphics.lerp(
+                                    MaterialTheme.colorScheme.errorContainer,
+                                    MaterialTheme.colorScheme.surfaceVariant,
+                                    0.35f
+                                )
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            accent = if (expiredCount > 0) MaterialTheme.colorScheme.error.copy(alpha = 0.65f) else null
                         )
-                        .background(
-                            if (expiredCount > 0) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
-                            RoundedCornerShape(6.dp)
-                        )
-                        .padding(horizontal = 6.dp, vertical = 5.dp)
+                        .padding(horizontal = 7.dp, vertical = 6.dp)
                 ) {
                     Column {
                         Text(
@@ -266,16 +271,8 @@ fun ScreenshotLeaderboardCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            RoundedCornerShape(6.dp)
-                        )
-                        .background(
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
-                            RoundedCornerShape(6.dp)
-                        )
-                        .padding(horizontal = 6.dp, vertical = 5.dp)
+                        .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 7.dp, vertical = 6.dp)
                 ) {
                     Column {
                         Text(
@@ -311,17 +308,16 @@ fun ScreenshotLeaderboardCard(
 
             // Quick Purge Button if there are expired files
             AnimatedVisibility(visible = expiredCount > 0) {
-                Button(
+                SkeuoButton(
                     onClick = onPurgeExpired,
                     enabled = !isCleaning,
+                    accent = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(36.dp)
+                        .height(38.dp)
                         .testTag("purge_expired_screenshots_btn"),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    ),
-                    shape = RoundedCornerShape(6.dp)
+                    cornerRadius = 8.dp
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
@@ -358,19 +354,23 @@ fun ScreenshotLeaderboardCard(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(
-                                if (isSelected) MaterialTheme.colorScheme.secondaryContainer
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                            )
-                            .border(
-                                1.dp,
-                                if (isSelected) MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                RoundedCornerShape(4.dp)
+                            .then(
+                                if (isSelected) {
+                                    Modifier.skeuoRaised(
+                                        cornerRadius = 5.dp,
+                                        tint = MaterialTheme.colorScheme.secondaryContainer,
+                                        accent = MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f),
+                                        elevation = 2.dp
+                                    )
+                                } else {
+                                    Modifier.skeuoInset(
+                                        cornerRadius = 5.dp,
+                                        fill = MaterialTheme.colorScheme.surfaceVariant
+                                    )
+                                }
                             )
                             .clickable { onFilterChange(itemFilter) }
-                            .padding(vertical = 4.dp),
+                            .padding(vertical = 5.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -391,11 +391,7 @@ fun ScreenshotLeaderboardCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                            RoundedCornerShape(6.dp)
-                        )
+                        .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
                         .padding(16.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -457,26 +453,31 @@ fun ScreenshotLeaderboardRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
-            .background(bgCol)
-            .border(1.dp, borderCol, RoundedCornerShape(6.dp))
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .skeuoRaised(
+                cornerRadius = 9.dp,
+                tint = if (isExpired) {
+                    androidx.compose.ui.graphics.lerp(
+                        MaterialTheme.colorScheme.errorContainer,
+                        MaterialTheme.colorScheme.surface,
+                        0.55f
+                    )
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+                accent = if (isExpired) MaterialTheme.colorScheme.error.copy(alpha = 0.55f) else null,
+                elevation = 2.dp
+            )
+            .padding(horizontal = 7.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Rank Badge: #1, #2, etc.
         Box(
             modifier = Modifier
-                .size(22.dp)
-                .background(
-                    if (isExpired) MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
-                    else MaterialTheme.colorScheme.surfaceVariant,
-                    RoundedCornerShape(4.dp)
-                )
-                .border(
-                    1.dp,
-                    if (isExpired) MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
-                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    RoundedCornerShape(4.dp)
+                .size(24.dp)
+                .skeuoInset(
+                    cornerRadius = 5.dp,
+                    fill = if (isExpired) MaterialTheme.colorScheme.error.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant,
+                    accent = if (isExpired) MaterialTheme.colorScheme.error.copy(alpha = 0.5f) else null
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -496,17 +497,17 @@ fun ScreenshotLeaderboardRow(
         // Thumbnail with Coil
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
-                .background(MaterialTheme.colorScheme.surface),
+                .size(40.dp)
+                .skeuoRaised(cornerRadius = 6.dp, elevation = 2.dp)
+                .padding(2.dp)
+                .clip(RoundedCornerShape(4.dp)),
             contentAlignment = Alignment.Center
         ) {
             AsyncImage(
                 model = item.uri,
                 contentDescription = item.name,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(38.dp)
+                modifier = Modifier.size(36.dp)
             )
         }
 
@@ -564,16 +565,12 @@ fun ScreenshotLeaderboardRow(
                 if (isExpired) {
                     Box(
                         modifier = Modifier
-                            .background(
-                                MaterialTheme.colorScheme.error.copy(alpha = 0.15f),
-                                RoundedCornerShape(3.dp)
+                            .skeuoInset(
+                                cornerRadius = 4.dp,
+                                fill = MaterialTheme.colorScheme.error.copy(alpha = 0.2f),
+                                accent = MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
                             )
-                            .border(
-                                1.dp,
-                                MaterialTheme.colorScheme.error.copy(alpha = 0.4f),
-                                RoundedCornerShape(3.dp)
-                            )
-                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                            .padding(horizontal = 5.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.expired_badge),
@@ -587,16 +584,12 @@ fun ScreenshotLeaderboardRow(
                 } else {
                     Box(
                         modifier = Modifier
-                            .background(
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                                RoundedCornerShape(3.dp)
+                            .skeuoInset(
+                                cornerRadius = 4.dp,
+                                fill = MaterialTheme.colorScheme.primaryContainer,
+                                accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                             )
-                            .border(
-                                1.dp,
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
-                                RoundedCornerShape(3.dp)
-                            )
-                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                            .padding(horizontal = 5.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = FormatUtils.formatCountdown(context, item.timeUntilExpiryMillis),
@@ -614,14 +607,16 @@ fun ScreenshotLeaderboardRow(
         Spacer(modifier = Modifier.width(6.dp))
 
         // Individual Delete button
-        IconButton(
+        SkeuoIconButton(
             onClick = onDelete,
-            modifier = Modifier.size(24.dp).testTag("delete_shot_${item.id}")
+            modifier = Modifier.size(28.dp).testTag("delete_shot_${item.id}"),
+            tint = MaterialTheme.colorScheme.errorContainer,
+            cornerRadius = 7.dp
         ) {
             Icon(
                 imageVector = Icons.Default.Delete,
                 contentDescription = stringResource(R.string.delete),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(14.dp)
             )
         }

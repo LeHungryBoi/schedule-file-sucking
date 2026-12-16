@@ -38,6 +38,9 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.CleanupHistoryItem
 import com.example.data.preferences.StatsData
+import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.skeuoInset
+import com.example.ui.theme.skeuoRaised
 import com.example.util.FormatUtils
 
 @Composable
@@ -48,22 +51,16 @@ fun HistoryCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    Card(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(10.dp)
-            )
-            .testTag("history_card"),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            .skeuoRaised(cornerRadius = 14.dp, elevation = 8.dp)
+            .testTag("history_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Header
@@ -73,13 +70,20 @@ fun HistoryCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.History,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .skeuoRaised(cornerRadius = 8.dp, tint = MaterialTheme.colorScheme.primaryContainer, elevation = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.history_title),
                         style = MaterialTheme.typography.titleSmall.copy(
@@ -93,7 +97,9 @@ fun HistoryCard(
                 if (history.isNotEmpty() || stats.totalBytesReclaimed > 0) {
                     TextButton(
                         onClick = onClearHistory,
-                        modifier = Modifier.testTag("clear_history_button")
+                        modifier = Modifier
+                            .skeuoRaised(cornerRadius = 6.dp, elevation = 2.dp)
+                            .testTag("clear_history_button")
                     ) {
                         Text(
                             text = stringResource(R.string.clear_log),
@@ -104,7 +110,9 @@ fun HistoryCard(
                 }
             }
 
-            // 3-Column Lifetime Stats Grid with 1.dp borders
+            SkeuoDivider()
+
+            // 3-Column Lifetime Stats Grid (recessed readouts)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -113,10 +121,8 @@ fun HistoryCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp, vertical = 6.dp)
+                        .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 6.dp, vertical = 7.dp)
                 ) {
                     Column {
                         Text(
@@ -139,10 +145,8 @@ fun HistoryCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp, vertical = 6.dp)
+                        .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 6.dp, vertical = 7.dp)
                 ) {
                     Column {
                         Text(
@@ -165,10 +169,8 @@ fun HistoryCard(
                 Box(
                     modifier = Modifier
                         .weight(1.2f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp, vertical = 6.dp)
+                        .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 6.dp, vertical = 7.dp)
                 ) {
                     Column {
                         Text(
@@ -194,9 +196,7 @@ fun HistoryCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+                        .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
                         .padding(12.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -212,21 +212,19 @@ fun HistoryCard(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                .skeuoRaised(cornerRadius = 9.dp, elevation = 2.dp)
+                                .padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                                 Box(
                                     modifier = Modifier
-                                        .size(22.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (item.isAutomated) MaterialTheme.colorScheme.primaryContainer
-                                            else MaterialTheme.colorScheme.secondaryContainer
+                                        .size(24.dp)
+                                        .skeuoRaised(
+                                            cornerRadius = 12.dp,
+                                            tint = if (item.isAutomated) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                                            elevation = 2.dp
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -253,6 +251,12 @@ fun HistoryCard(
                                         val breakdown = buildList {
                                             if (item.apksDeleted > 0) {
                                                 add(stringResource(R.string.history_apk, item.apksDeleted))
+                                            }
+                                            if (item.videosDeleted > 0) {
+                                                add(stringResource(R.string.history_video, item.videosDeleted))
+                                            }
+                                            if (item.otherFilesDeleted > 0) {
+                                                add(stringResource(R.string.history_other, item.otherFilesDeleted))
                                             }
                                             if (item.screenshotsDeleted > 0) {
                                                 add(stringResource(R.string.history_shot, item.screenshotsDeleted))

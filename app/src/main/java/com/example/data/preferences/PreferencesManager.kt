@@ -26,6 +26,8 @@ class PreferencesManager(private val context: Context) {
     companion object {
         private val KEY_AUTOMATION_ENABLED = booleanPreferencesKey("automation_enabled")
         private val KEY_CLEAN_APKS_ENABLED = booleanPreferencesKey("clean_apks_enabled")
+        private val KEY_CLEAN_VIDEOS_ENABLED = booleanPreferencesKey("clean_videos_enabled")
+        private val KEY_CLEAN_OTHER_FILES_ENABLED = booleanPreferencesKey("clean_other_files_enabled")
         private val KEY_CLEAN_SCREENSHOTS_ENABLED = booleanPreferencesKey("clean_screenshots_enabled")
         private val KEY_SCREENSHOT_MAX_AGE_DAYS = intPreferencesKey("screenshot_max_age_days")
         private val KEY_SCHEDULE_MODE = stringPreferencesKey("schedule_mode")
@@ -49,6 +51,8 @@ class PreferencesManager(private val context: Context) {
     val scheduleConfigFlow: Flow<ScheduleConfig> = context.dataStore.data.map { prefs ->
         val enabled = prefs[KEY_AUTOMATION_ENABLED] ?: false
         val cleanApks = prefs[KEY_CLEAN_APKS_ENABLED] ?: true
+        val cleanVideos = prefs[KEY_CLEAN_VIDEOS_ENABLED] ?: false
+        val cleanOtherFiles = prefs[KEY_CLEAN_OTHER_FILES_ENABLED] ?: false
         val cleanScreenshots = prefs[KEY_CLEAN_SCREENSHOTS_ENABLED] ?: true
         val screenshotMaxAgeDays = prefs[KEY_SCREENSHOT_MAX_AGE_DAYS] ?: 1
         val modeStr = prefs[KEY_SCHEDULE_MODE] ?: ScheduleMode.INTERVAL.name
@@ -66,6 +70,8 @@ class PreferencesManager(private val context: Context) {
         ScheduleConfig(
             isEnabled = enabled,
             cleanApksEnabled = cleanApks,
+            cleanVideosEnabled = cleanVideos,
+            cleanOtherFilesEnabled = cleanOtherFiles,
             cleanScreenshotsEnabled = cleanScreenshots,
             screenshotMaxAgeDays = screenshotMaxAgeDays,
             mode = mode,
@@ -108,6 +114,8 @@ class PreferencesManager(private val context: Context) {
         context.dataStore.edit { prefs ->
             prefs[KEY_AUTOMATION_ENABLED] = config.isEnabled
             prefs[KEY_CLEAN_APKS_ENABLED] = config.cleanApksEnabled
+            prefs[KEY_CLEAN_VIDEOS_ENABLED] = config.cleanVideosEnabled
+            prefs[KEY_CLEAN_OTHER_FILES_ENABLED] = config.cleanOtherFilesEnabled
             prefs[KEY_CLEAN_SCREENSHOTS_ENABLED] = config.cleanScreenshotsEnabled
             prefs[KEY_SCREENSHOT_MAX_AGE_DAYS] = config.screenshotMaxAgeDays
             prefs[KEY_SCHEDULE_MODE] = config.mode.name
@@ -136,7 +144,9 @@ class PreferencesManager(private val context: Context) {
         apksDeleted: Int,
         screenshotsDeleted: Int,
         bytesReclaimed: Long,
-        isAutomated: Boolean
+        isAutomated: Boolean,
+        videosDeleted: Int = 0,
+        otherFilesDeleted: Int = 0
     ) {
         context.dataStore.edit { prefs ->
             val now = System.currentTimeMillis()
@@ -155,10 +165,12 @@ class PreferencesManager(private val context: Context) {
                 CleanupHistoryItem(
                     id = now.toString(),
                     timestamp = now,
-                    filesDeleted = apksDeleted + screenshotsDeleted,
+                    filesDeleted = apksDeleted + videosDeleted + otherFilesDeleted + screenshotsDeleted,
                     bytesReclaimed = bytesReclaimed,
                     isAutomated = isAutomated,
                     apksDeleted = apksDeleted,
+                    videosDeleted = videosDeleted,
+                    otherFilesDeleted = otherFilesDeleted,
                     screenshotsDeleted = screenshotsDeleted
                 )
             )
@@ -184,15 +196,23 @@ class PreferencesManager(private val context: Context) {
                 val obj = array.getJSONObject(i)
                 val files = obj.optInt("filesDeleted", 0)
                 val apks = obj.optInt("apksDeleted", files)
+                val videos = obj.optInt("videosDeleted", 0)
+                val others = obj.optInt("otherFilesDeleted", 0)
                 val shots = obj.optInt("screenshotsDeleted", 0)
                 list.add(
                     CleanupHistoryItem(
                         id = obj.optString("id", i.toString()),
                         timestamp = obj.optLong("timestamp", 0L),
-                        filesDeleted = if (apks + shots > 0) (apks + shots) else files,
+                        filesDeleted = if (apks + videos + others + shots > 0) {
+                            apks + videos + others + shots
+                        } else {
+                            files
+                        },
                         bytesReclaimed = obj.optLong("bytesReclaimed", 0L),
                         isAutomated = obj.optBoolean("isAutomated", true),
                         apksDeleted = apks,
+                        videosDeleted = videos,
+                        otherFilesDeleted = others,
                         screenshotsDeleted = shots
                     )
                 )
@@ -213,6 +233,8 @@ class PreferencesManager(private val context: Context) {
                 put("bytesReclaimed", item.bytesReclaimed)
                 put("isAutomated", item.isAutomated)
                 put("apksDeleted", item.apksDeleted)
+                put("videosDeleted", item.videosDeleted)
+                put("otherFilesDeleted", item.otherFilesDeleted)
                 put("screenshotsDeleted", item.screenshotsDeleted)
             }
             array.put(obj)

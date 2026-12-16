@@ -72,13 +72,18 @@ object FormatUtils {
     fun formatScheduleSummary(context: Context, config: ScheduleConfig): String {
         if (!config.isEnabled) return context.getString(R.string.automation_paused_summary)
         val timeStr = formatTimeOnly(context, config.targetHour, config.targetMinute)
-        val targets = when {
-            config.cleanApksEnabled && config.cleanScreenshotsEnabled ->
-                context.getString(R.string.schedule_target_both, config.screenshotMaxAgeDays)
-            config.cleanApksEnabled -> context.getString(R.string.schedule_target_apks)
-            config.cleanScreenshotsEnabled ->
-                context.getString(R.string.schedule_target_screenshots, config.screenshotMaxAgeDays)
-            else -> context.getString(R.string.schedule_target_none)
+        val targetParts = buildList {
+            if (config.cleanApksEnabled) add(context.getString(R.string.schedule_target_apks))
+            if (config.cleanVideosEnabled) add(context.getString(R.string.schedule_target_videos))
+            if (config.cleanOtherFilesEnabled) add(context.getString(R.string.schedule_target_other_files))
+            if (config.cleanScreenshotsEnabled) {
+                add(context.getString(R.string.schedule_target_screenshots, config.screenshotMaxAgeDays))
+            }
+        }
+        val targets = if (targetParts.isEmpty()) {
+            context.getString(R.string.schedule_target_none)
+        } else {
+            targetParts.joinToString(context.getString(R.string.breakdown_connector))
         }
 
         return when (config.mode) {
