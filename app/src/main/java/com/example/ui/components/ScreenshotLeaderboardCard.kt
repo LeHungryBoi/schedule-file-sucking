@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.data.model.FolderFileCategory
 import com.example.data.model.ScreenshotFileInfo
 import com.example.ui.theme.SkeuoButton
 import com.example.ui.theme.SkeuoHairline
@@ -53,6 +54,7 @@ import com.example.util.FormatUtils
 @Composable
 fun ScreenshotLeaderboardCard(
     files: List<ScreenshotFileInfo>,
+    activeCategories: Set<FolderFileCategory>,
     expiredCount: Int,
     expiredBytes: Long,
     totalBytes: Long,
@@ -65,10 +67,11 @@ fun ScreenshotLeaderboardCard(
     onDeleteSingle: (ScreenshotFileInfo) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isEligible = { item: ScreenshotFileInfo -> item.isExpired && item.category in activeCategories }
     val displayedFiles = when (filter) {
         ScreenshotFilter.ALL -> files
-        ScreenshotFilter.EXPIRED_ONLY -> files.filter { it.isExpired }
-        ScreenshotFilter.PENDING_EXPIRY -> files.filter { !it.isExpired }
+        ScreenshotFilter.EXPIRED_ONLY -> files.filter(isEligible)
+        ScreenshotFilter.PENDING_EXPIRY -> files.filter { !isEligible(it) }
     }
     val context = LocalContext.current
     val hasExpired = expiredCount > 0
@@ -158,6 +161,14 @@ fun ScreenshotLeaderboardCard(
                         onSelect = onRetentionChange,
                         monospace = true
                     )
+
+                    if (activeCategories.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.screenshots_rule_disabled_hint),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
                 // Purge Expired CTA
@@ -231,6 +242,7 @@ fun ScreenshotLeaderboardCard(
                         ScreenshotLeaderboardRow(
                             rank = index + 1,
                             item = item,
+                            isTargeted = item.category in activeCategories,
                             onDelete = { onDeleteSingle(item) }
                         )
                     }
@@ -291,12 +303,13 @@ private fun MetricColumn(
 private fun ScreenshotLeaderboardRow(
     rank: Int,
     item: ScreenshotFileInfo,
+    isTargeted: Boolean,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isExpired = item.isExpired
+    val isEligible = item.isExpired && isTargeted
     val context = LocalContext.current
-    val rowTint = if (isExpired) {
+    val rowTint = if (isEligible) {
         MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.22f)
     } else {
         Color.Transparent
@@ -317,31 +330,50 @@ private fun ScreenshotLeaderboardRow(
                 fontFamily = FontFamily.Monospace,
                 fontSize = 12.sp
             ),
-            color = if (isExpired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (isEligible) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.widthIn(min = 26.dp)
         )
 
         Spacer(modifier = Modifier.width(6.dp))
 
-        Box(
-            modifier = Modifier
-                .size(46.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .border(
-                    width = 1.dp,
-                    color = if (isExpired) {
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
-                    } else {
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                    },
-                    shape = RoundedCornerShape(8.dp)
+        if (item.category == FolderFileCategory.IMAGES) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(
+                        width = 1.dp,
+                        color = if (isEligible) {
+                            MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                        },
+                        shape = RoundedCornerShape(8.dp)
+                    )
+            ) {
+                AsyncImage(
+                    model = item.uri,
+                    contentDescription = item.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(46.dp)
                 )
-        ) {
-            AsyncImage(
-                model = item.uri,
-                contentDescription = item.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(46.dp)
+            }
+        } else {
+            SkeuoSoftIcon(
+                icon = FileCategoryUi.icon(item.category),
+                tint = when {
+                    isEligible -> MaterialTheme.colorScheme.error
+                    isTargeted -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                containerColor = when {
+                    isEligible -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
+                    isTargeted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                    else -> MaterialTheme.colorScheme.surfaceVariant
+                },
+                size = 46.dp,
+                iconSize = 22.dp,
+                cornerRadius = 8.dp
             )
         }
 
@@ -362,20 +394,26 @@ private fun ScreenshotLeaderboardRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${FormatUtils.formatAgeString(context, item.ageDays)} · ${FormatUtils.formatBytes(context, item.sizeBytes)}",
+                text = "${stringResource(FileCategoryUi.labelRes(item.category))} · ${FormatUtils.formatAgeString(context, item.ageDays)} · ${FormatUtils.formatBytes(context, item.sizeBytes)}",
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            SkeuoTag(
-                text = if (isExpired) {
-                    stringResource(R.string.expired_badge)
-                } else {
-                    FormatUtils.formatCountdown(context, item.timeUntilExpiryMillis)
-                },
-                color = if (isExpired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-            )
+            when {
+                isEligible -> SkeuoTag(
+                    text = stringResource(R.string.expired_badge),
+                    color = MaterialTheme.colorScheme.error
+                )
+                !item.isExpired -> SkeuoTag(
+                    text = FormatUtils.formatCountdown(context, item.timeUntilExpiryMillis),
+                    color = if (isTargeted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                else -> SkeuoTag(
+                    text = stringResource(R.string.rule_off_short),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(4.dp))

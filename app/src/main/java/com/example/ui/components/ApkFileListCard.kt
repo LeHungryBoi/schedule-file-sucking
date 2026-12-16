@@ -12,16 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,6 +46,7 @@ import com.example.util.FormatUtils
 fun ApkFileListCard(
     files: List<ApkFileInfo>,
     folderName: String,
+    activeCategories: Set<FolderFileCategory>,
     enabledFileCount: Int,
     enabledFileBytes: Long,
     isCleaning: Boolean,
@@ -56,10 +55,8 @@ fun ApkFileListCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val apkCount = files.count { it.category == FolderFileCategory.APK }
-    val videoCount = files.count { it.category == FolderFileCategory.VIDEO }
-    val otherCount = files.count { it.category == FolderFileCategory.OTHER }
-    val totalBytes = files.sumOf { it.sizeBytes }
+    val categoryCounts = remember(files) { files.groupingBy { it.category }.eachCount() }
+    val totalBytes = remember(files) { files.sumOf { it.sizeBytes } }
 
     Column(
         modifier = modifier
@@ -107,7 +104,8 @@ fun ApkFileListCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = stringResource(R.string.folder_breakdown, apkCount, videoCount, otherCount),
+                                text = FileCategoryUi.formatCounts(context, categoryCounts)
+                                    .ifEmpty { stringResource(R.string.no_matching_files) },
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -179,6 +177,7 @@ fun ApkFileListCard(
                         }
                         FolderFileRow(
                             file = file,
+                            isTargeted = file.category in activeCategories,
                             index = index,
                             onDelete = { onDeleteSingle(file) }
                         )
@@ -192,15 +191,12 @@ fun ApkFileListCard(
 @Composable
 private fun FolderFileRow(
     file: ApkFileInfo,
+    isTargeted: Boolean,
     index: Int,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
-    val icon = when (file.category) {
-        FolderFileCategory.APK -> Icons.Default.Android
-        FolderFileCategory.VIDEO -> Icons.Default.Movie
-        FolderFileCategory.OTHER -> Icons.AutoMirrored.Filled.InsertDriveFile
-    }
+    val icon = FileCategoryUi.icon(file.category)
 
     Row(
         modifier = Modifier
@@ -211,8 +207,12 @@ private fun FolderFileRow(
     ) {
         SkeuoSoftIcon(
             icon = icon,
-            tint = MaterialTheme.colorScheme.primary,
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+            tint = if (isTargeted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            containerColor = if (isTargeted) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant
+            },
             size = 40.dp,
             iconSize = 20.dp,
             cornerRadius = 10.dp
@@ -234,13 +234,20 @@ private fun FolderFileRow(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
+                    text = "${stringResource(FileCategoryUi.labelRes(file.category))} · ",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+                Text(
                     text = FormatUtils.formatBytes(context, file.sizeBytes),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp
                     ),
-                    color = MaterialTheme.colorScheme.primary
+                    color = if (isTargeted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(

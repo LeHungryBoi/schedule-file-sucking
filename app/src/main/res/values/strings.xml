@@ -249,4 +249,35 @@
     <string name="and_connector_spaced">&#160;and&#160;</string>
     <string name="screenshots_summary_meta">%1$d expired · %2$d total</string>
     <string name="files_summary_meta">%1$d file(s)</string>
+
+    <string name="cat_apps">Apps</string>
+    <string name="cat_images">Images</string>
+    <string name="cat_videos">Videos</string>
+    <string name="cat_audio">Audio</string>
+    <string name="cat_archives">Archives</string>
+    <string name="cat_documents">Documents</string>
+    <string name="cat_other">Other</string>
+    <string name="cat_apps_formats">APK, APKM, APKS, XAPK, AAB, OBB</string>
+    <string name="cat_images_formats">PNG, JPG, WebP, HEIC, GIF, RAW, SVG…</string>
+    <string name="cat_videos_formats">MP4, MKV, MOV, WebM, AVI, TS, 3GP…</string>
+    <string name="cat_audio_formats">MP3, M4A, FLAC, WAV, AAC, OPUS…</string>
+    <string name="cat_archives_formats">ZIP, RAR, 7Z, TAR, GZ, ISO, JAR…</string>
+    <string name="cat_documents_formats">PDF, DOC, XLS, PPT, TXT, EPUB…</string>
+    <string name="cat_other_formats">All remaining file formats</string>
+    <string name="section_folder_rules">Folder rules</string>
+    <string name="file_types_header">File types</string>
+    <string name="file_types_hint">Formats are matched automatically</string>
+    <string name="clean_folder_title">Clean %1$s</string>
+    <string name="rule_types_selected">%1$d of %2$d types selected</string>
+    <string name="rule_paused">Paused for this folder</string>
+    <string name="rule_off_short">Off</string>
+    <string name="rule_no_types">No types selected</string>
+    <string name="rule_all_types">All types</string>
+    <string name="folder_rule_short">%1$s (%2$d)</string>
+    <string name="folder_tag_summary">%1$s: %2$s</string>
+    <string name="screenshots_tag_summary">%1$s (&gt;%2$dd): %3$s</string>
+    <string name="folder_files_purged_label">FOLDER FILES PURGED</string>
+    <string name="no_matching_files">No matching files</string>
+    <string name="result_category_item">%1$d %2$s (%3$s)</string>
+    <string name="screenshots_rule_disabled_hint">Enable file types in Rules to mark items for purge.</string>
 </resources>

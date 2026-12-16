@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.model.FolderFileCategory
 import com.example.ui.theme.SkeuoButton
 import com.example.ui.theme.SkeuoHairline
 import com.example.ui.theme.SkeuoOutlineButton
@@ -129,14 +130,18 @@ fun CleanResultDialog(
 ) {
     val context = LocalContext.current
     val details = buildList {
-        if (result.apksDeleted > 0) {
-            add(stringResource(R.string.result_apks, result.apksDeleted, FormatUtils.formatBytes(context, result.apkBytes)))
-        }
-        if (result.videosDeleted > 0) {
-            add(stringResource(R.string.result_videos, result.videosDeleted, FormatUtils.formatBytes(context, result.videoBytes)))
-        }
-        if (result.otherFilesDeleted > 0) {
-            add(stringResource(R.string.result_other_files, result.otherFilesDeleted, FormatUtils.formatBytes(context, result.otherBytes)))
+        FolderFileCategory.entries.forEach { cat ->
+            val entry = result.folderBreakdown[cat]
+            if (entry != null && entry.first > 0) {
+                add(
+                    stringResource(
+                        R.string.result_category_item,
+                        entry.first,
+                        stringResource(FileCategoryUi.labelRes(cat)),
+                        FormatUtils.formatBytes(context, entry.second)
+                    )
+                )
+            }
         }
         if (result.screenshotsDeleted > 0) {
             add(stringResource(R.string.result_screenshots, result.screenshotsDeleted, FormatUtils.formatBytes(context, result.screenshotBytes)))

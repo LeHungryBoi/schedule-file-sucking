@@ -6,8 +6,6 @@ data class CleanupHistoryItem(
     val filesDeleted: Int,
     val bytesReclaimed: Long,
     val isAutomated: Boolean,
-    val apksDeleted: Int = 0,
-    val videosDeleted: Int = 0,
-    val otherFilesDeleted: Int = 0,
+    val categoryCounts: Map<FolderFileCategory, Int> = emptyMap(),
     val screenshotsDeleted: Int = 0
 )

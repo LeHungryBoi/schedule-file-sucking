@@ -314,11 +314,13 @@ private fun TabContent(
                             folderName = uiState.folderDisplayName,
                             folderFileCount = uiState.enabledFolderFiles.size,
                             folderFileBytes = uiState.enabledFolderBytes,
-                            apkCount = if (uiState.scheduleConfig.cleanApksEnabled) uiState.scannedApks.size else 0,
-                            videoCount = if (uiState.scheduleConfig.cleanVideosEnabled) uiState.scannedVideos.size else 0,
-                            otherFileCount = if (uiState.scheduleConfig.cleanOtherFilesEnabled) uiState.scannedOtherFiles.size else 0,
+                            folderCategoryCounts = uiState.enabledFolderCategoryCounts,
+                            folderRuleEnabled = uiState.scheduleConfig.downloadsRule.isEnabled,
+                            folderActiveCategories = uiState.activeDownloadCategories,
                             expiredScreenshotCount = uiState.expiredScreenshotCount,
                             expiredScreenshotBytes = uiState.expiredScreenshotBytes,
+                            screenshotsRuleEnabled = uiState.scheduleConfig.screenshotsRule.isEnabled,
+                            screenshotsActiveCategories = uiState.activeScreenshotCategories,
                             retentionDays = uiState.scheduleConfig.screenshotMaxAgeDays,
                             onOpenFolder = { viewModel.openFiles(FilesSegment.FOLDER) },
                             onOpenScreenshots = { viewModel.openFiles(FilesSegment.SCREENSHOTS) }
@@ -361,6 +363,7 @@ private fun TabContent(
                                 ApkFileListCard(
                                     files = uiState.scannedFolderFiles,
                                     folderName = uiState.folderDisplayName,
+                                    activeCategories = uiState.activeDownloadCategories,
                                     enabledFileCount = uiState.enabledFolderFiles.size,
                                     enabledFileBytes = uiState.enabledFolderBytes,
                                     isCleaning = uiState.isCleaning,
@@ -371,6 +374,7 @@ private fun TabContent(
                             FilesSegment.SCREENSHOTS -> {
                                 ScreenshotLeaderboardCard(
                                     files = uiState.scannedScreenshots,
+                                    activeCategories = uiState.activeScreenshotCategories,
                                     expiredCount = uiState.expiredScreenshotCount,
                                     expiredBytes = uiState.expiredScreenshotBytes,
                                     totalBytes = uiState.totalScreenshotBytes,
@@ -391,15 +395,16 @@ private fun TabContent(
                     item(key = "schedule_rules") {
                         ScheduleConfigCard(
                             config = uiState.scheduleConfig,
+                            selectedFolder = uiState.selectedRuleFolder,
+                            folderDisplayName = uiState.folderDisplayName,
+                            onSelectFolder = { viewModel.selectRuleFolder(it) },
+                            onUpdateFolderRuleEnabled = { folder, enabled -> viewModel.updateFolderRuleEnabled(folder, enabled) },
+                            onToggleFolderCategory = { folder, category -> viewModel.toggleFolderCategory(folder, category) },
+                            onUpdateScreenshotRetentionDays = { viewModel.updateScreenshotMaxAgeDays(it) },
                             onUpdateMode = { viewModel.updateScheduleMode(it) },
                             onUpdateInterval = { value, unit -> viewModel.updateInterval(value, unit) },
                             onUpdateTargetTime = { hour, min -> viewModel.updateTargetTime(hour, min) },
                             onUpdateDayOfWeek = { viewModel.updateDayOfWeek(it) },
-                            onUpdateCleanApks = { viewModel.updateCleanApksEnabled(it) },
-                            onUpdateCleanVideos = { viewModel.updateCleanVideosEnabled(it) },
-                            onUpdateCleanOtherFiles = { viewModel.updateCleanOtherFilesEnabled(it) },
-                            onUpdateCleanScreenshots = { viewModel.updateCleanScreenshotsEnabled(it) },
-                            onUpdateScreenshotRetentionDays = { viewModel.updateScreenshotMaxAgeDays(it) },
                             onUpdateConstraints = { battery, charging -> viewModel.updateConstraints(battery, charging) },
                             onUpdateNotification = { viewModel.updateNotifyOnCleanup(it) }
                         )

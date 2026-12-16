@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.model.FolderFileCategory
 import com.example.ui.theme.SkeuoButton
 import com.example.ui.theme.SkeuoHairline
 import com.example.ui.theme.SkeuoOutlineButton
@@ -229,11 +230,13 @@ fun QueuedItemsPanel(
     folderName: String,
     folderFileCount: Int,
     folderFileBytes: Long,
-    apkCount: Int,
-    videoCount: Int,
-    otherFileCount: Int,
+    folderCategoryCounts: Map<FolderFileCategory, Int>,
+    folderRuleEnabled: Boolean,
+    folderActiveCategories: Set<FolderFileCategory>,
     expiredScreenshotCount: Int,
     expiredScreenshotBytes: Long,
+    screenshotsRuleEnabled: Boolean,
+    screenshotsActiveCategories: Set<FolderFileCategory>,
     retentionDays: Int,
     onOpenFolder: () -> Unit,
     onOpenScreenshots: () -> Unit,
@@ -241,6 +244,22 @@ fun QueuedItemsPanel(
 ) {
     val context = LocalContext.current
     val shotsActive = expiredScreenshotCount > 0
+
+    val folderSubtitle = when {
+        !folderRuleEnabled -> stringResource(R.string.rule_paused)
+        folderActiveCategories.isEmpty() -> stringResource(R.string.rule_no_types)
+        folderFileCount > 0 -> FileCategoryUi.formatCounts(context, folderCategoryCounts)
+            .ifEmpty { FileCategoryUi.formatCategoryList(context, folderActiveCategories) }
+        else -> FileCategoryUi.formatCategoryList(context, folderActiveCategories)
+    }
+
+    val screenshotsSubtitle = when {
+        !screenshotsRuleEnabled -> stringResource(R.string.rule_paused)
+        screenshotsActiveCategories.isEmpty() -> stringResource(R.string.rule_no_types)
+        else -> "${stringResource(R.string.older_than_days, retentionDays)} · ${
+            FileCategoryUi.formatCategoryList(context, screenshotsActiveCategories, maxVisible = 2)
+        }"
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         SkeuoSectionHeader(title = stringResource(R.string.section_queued_items))
@@ -251,7 +270,7 @@ fun QueuedItemsPanel(
                     iconTint = MaterialTheme.colorScheme.primary,
                     iconContainer = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f),
                     title = folderName.ifEmpty { stringResource(R.string.segment_folder) },
-                    subtitle = stringResource(R.string.folder_breakdown, apkCount, videoCount, otherFileCount),
+                    subtitle = folderSubtitle,
                     bytesText = FormatUtils.formatBytes(context, folderFileBytes),
                     countText = stringResource(R.string.item_count_short, folderFileCount),
                     valueColor = MaterialTheme.colorScheme.onSurface,
@@ -268,7 +287,7 @@ fun QueuedItemsPanel(
                         MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.75f)
                     },
                     title = stringResource(R.string.segment_screenshots),
-                    subtitle = stringResource(R.string.older_than_days, retentionDays),
+                    subtitle = screenshotsSubtitle,
                     bytesText = FormatUtils.formatBytes(context, expiredScreenshotBytes),
                     countText = stringResource(R.string.item_count_short, expiredScreenshotCount),
                     valueColor = if (shotsActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,

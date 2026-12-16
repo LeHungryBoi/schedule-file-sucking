@@ -249,4 +249,35 @@
     <string name="and_connector_spaced">和</string>
     <string name="screenshots_summary_meta">%1$d 张过期 · 共 %2$d 张</string>
     <string name="files_summary_meta">%1$d 个文件</string>
+
+    <string name="cat_apps">应用安装包</string>
+    <string name="cat_images">图片</string>
+    <string name="cat_videos">视频</string>
+    <string name="cat_audio">音频</string>
+    <string name="cat_archives">压缩包</string>
+    <string name="cat_documents">文档</string>
+    <string name="cat_other">其他</string>
+    <string name="cat_apps_formats">APK, APKM, APKS, XAPK, AAB, OBB</string>
+    <string name="cat_images_formats">PNG, JPG, WebP, HEIC, GIF, RAW, SVG…</string>
+    <string name="cat_videos_formats">MP4, MKV, MOV, WebM, AVI, TS, 3GP…</string>
+    <string name="cat_audio_formats">MP3, M4A, FLAC, WAV, AAC, OPUS…</string>
+    <string name="cat_archives_formats">ZIP, RAR, 7Z, TAR, GZ, ISO, JAR…</string>
+    <string name="cat_documents_formats">PDF, DOC, XLS, PPT, TXT, EPUB…</string>
+    <string name="cat_other_formats">所有其他未归类格式</string>
+    <string name="section_folder_rules">文件夹规则</string>
+    <string name="file_types_header">文件类型</string>
+    <string name="file_types_hint">自动识别该类别下的所有格式</string>
+    <string name="clean_folder_title">清理%1$s</string>
+    <string name="rule_types_selected">已选 %1$d / %2$d 种类型</string>
+    <string name="rule_paused">此文件夹已暂停</string>
+    <string name="rule_off_short">关</string>
+    <string name="rule_no_types">未选择类型</string>
+    <string name="rule_all_types">全部类型</string>
+    <string name="folder_rule_short">%1$s（%2$d 类）</string>
+    <string name="folder_tag_summary">%1$s：%2$s</string>
+    <string name="screenshots_tag_summary">%1$s（&gt;%2$d天）：%3$s</string>
+    <string name="folder_files_purged_label">已清除文件夹文件</string>
+    <string name="no_matching_files">暂无匹配文件</string>
+    <string name="result_category_item">%1$d 个%2$s（%3$s）</string>
+    <string name="screenshots_rule_disabled_hint">请在“规则”中为此文件夹选择要清理的文件类型。</string>
 </resources>

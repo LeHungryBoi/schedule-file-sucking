@@ -105,8 +105,8 @@ fun HistoryCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         LifetimeCounter(
-                            value = "${stats.totalApksDeleted}",
-                            label = stringResource(R.string.apks_purged_label),
+                            value = "${stats.totalFolderFilesDeleted}",
+                            label = stringResource(R.string.folder_files_purged_label),
                             modifier = Modifier.weight(1f)
                         )
                         SkeuoVerticalHairline(modifier = Modifier.padding(vertical = 4.dp))
@@ -183,13 +183,13 @@ private fun LifetimeCounter(
 @Composable
 private fun HistoryLogRow(item: CleanupHistoryItem) {
     val context = LocalContext.current
+    val connector = stringResource(R.string.breakdown_connector)
+    val categoryPart = FileCategoryUi.formatCounts(context, item.categoryCounts, connector)
     val breakdown = buildList {
-        if (item.apksDeleted > 0) add(stringResource(R.string.history_apk, item.apksDeleted))
-        if (item.videosDeleted > 0) add(stringResource(R.string.history_video, item.videosDeleted))
-        if (item.otherFilesDeleted > 0) add(stringResource(R.string.history_other, item.otherFilesDeleted))
+        if (categoryPart.isNotEmpty()) add(categoryPart)
         if (item.screenshotsDeleted > 0) add(stringResource(R.string.history_shot, item.screenshotsDeleted))
         if (isEmpty() && item.filesDeleted > 0) add(stringResource(R.string.history_files, item.filesDeleted))
-    }.joinToString(stringResource(R.string.breakdown_connector))
+    }.joinToString(connector)
 
     Row(
         modifier = Modifier

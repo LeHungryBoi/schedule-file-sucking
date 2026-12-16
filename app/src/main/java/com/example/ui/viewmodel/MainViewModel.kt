@@ -17,10 +17,10 @@ import com.example.data.model.IntervalUnit
 import com.example.data.model.ScheduleConfig
 import com.example.data.model.ScheduleMode
 import com.example.data.model.ScreenshotFileInfo
+import com.example.data.model.TargetFolder
 import com.example.data.preferences.PreferencesManager
 import com.example.data.preferences.StatsData
 import com.example.data.storage.ApkScanner
-import com.example.data.storage.DeleteResult
 import com.example.data.storage.ScreenshotScanner
 import com.example.worker.WorkManagerScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,17 +49,12 @@ enum class ScreenshotFilter {
 }
 
 data class CombinedCleanResult(
-    val apksDeleted: Int,
-    val apkBytes: Long,
-    val screenshotsDeleted: Int,
-    val screenshotBytes: Long,
-    val videosDeleted: Int = 0,
-    val videoBytes: Long = 0L,
-    val otherFilesDeleted: Int = 0,
-    val otherBytes: Long = 0L
+    val folderBreakdown: Map<FolderFileCategory, Pair<Int, Long>> = emptyMap(),
+    val screenshotsDeleted: Int = 0,
+    val screenshotBytes: Long = 0L
 ) {
-    val folderFilesDeleted: Int get() = apksDeleted + videosDeleted + otherFilesDeleted
-    val folderBytes: Long get() = apkBytes + videoBytes + otherBytes
+    val folderFilesDeleted: Int get() = folderBreakdown.values.sumOf { it.first }
+    val folderBytes: Long get() = folderBreakdown.values.sumOf { it.second }
     val totalDeleted: Int get() = folderFilesDeleted + screenshotsDeleted
     val totalBytes: Long get() = folderBytes + screenshotBytes
 }
@@ -69,16 +64,9 @@ data class UiState(
     val customFolderUri: String? = null,
     val stats: StatsData = StatsData(0L, 0, 0, 0L),
     val history: List<CleanupHistoryItem> = emptyList(),
-    val scannedApks: List<ApkFileInfo> = emptyList(),
-    val totalApkBytes: Long = 0L,
-    val scannedVideos: List<ApkFileInfo> = emptyList(),
-    val totalVideoBytes: Long = 0L,
-    val scannedOtherFiles: List<ApkFileInfo> = emptyList(),
-    val totalOtherBytes: Long = 0L,
+    val scannedFolderFiles: List<ApkFileInfo> = emptyList(),
     val folderDisplayName: String = "",
     val scannedScreenshots: List<ScreenshotFileInfo> = emptyList(),
-    val expiredScreenshotCount: Int = 0,
-    val expiredScreenshotBytes: Long = 0L,
     val totalScreenshotBytes: Long = 0L,
     val isScanning: Boolean = false,
     val isCleaning: Boolean = false,
@@ -87,32 +75,32 @@ data class UiState(
     val statusMessage: String? = null,
     val selectedTab: AppTab = AppTab.OVERVIEW,
     val filesSegment: FilesSegment = FilesSegment.FOLDER,
+    val selectedRuleFolder: TargetFolder = TargetFolder.DOWNLOADS,
     val screenshotFilter: ScreenshotFilter = ScreenshotFilter.ALL
 ) {
-    val scannedFolderFiles: List<ApkFileInfo>
-        get() = scannedApks + scannedVideos + scannedOtherFiles
+    val activeDownloadCategories: Set<FolderFileCategory>
+        get() = scheduleConfig.downloadsRule.activeCategories
+
+    val activeScreenshotCategories: Set<FolderFileCategory>
+        get() = scheduleConfig.screenshotsRule.activeCategories
 
     val enabledFolderFiles: List<ApkFileInfo>
-        get() = buildList {
-            if (scheduleConfig.cleanApksEnabled) addAll(scannedApks)
-            if (scheduleConfig.cleanVideosEnabled) addAll(scannedVideos)
-            if (scheduleConfig.cleanOtherFilesEnabled) addAll(scannedOtherFiles)
-        }
+        get() = scannedFolderFiles.filter { it.category in activeDownloadCategories }
 
     val enabledFolderBytes: Long
         get() = enabledFolderFiles.sumOf { it.sizeBytes }
-}
 
-private data class FolderDeleteBreakdown(
-    val apksDeleted: Int = 0,
-    val apkBytes: Long = 0L,
-    val videosDeleted: Int = 0,
-    val videoBytes: Long = 0L,
-    val otherFilesDeleted: Int = 0,
-    val otherBytes: Long = 0L
-) {
-    val totalDeleted: Int get() = apksDeleted + videosDeleted + otherFilesDeleted
-    val totalBytes: Long get() = apkBytes + videoBytes + otherBytes
+    val enabledFolderCategoryCounts: Map<FolderFileCategory, Int>
+        get() = enabledFolderFiles.groupingBy { it.category }.eachCount()
+
+    val eligibleScreenshots: List<ScreenshotFileInfo>
+        get() = scannedScreenshots.filter { it.isExpired && it.category in activeScreenshotCategories }
+
+    val expiredScreenshotCount: Int
+        get() = eligibleScreenshots.size
+
+    val expiredScreenshotBytes: Long
+        get() = eligibleScreenshots.sumOf { it.sizeBytes }
 }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -136,7 +124,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun observePreferences() {
         viewModelScope.launch {
             prefs.scheduleConfigFlow.collectLatest { config ->
+                val ageChanged = _uiState.value.scheduleConfig.screenshotMaxAgeDays != config.screenshotMaxAgeDays
                 _uiState.update { it.copy(scheduleConfig = config) }
+                if (ageChanged) {
+                    scanScreenshots(config.screenshotMaxAgeDays)
+                }
             }
         }
         viewModelScope.launch {
@@ -169,6 +161,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(selectedTab = AppTab.FILES, filesSegment = segment) }
     }
 
+    fun selectRuleFolder(folder: TargetFolder) {
+        _uiState.update { it.copy(selectedRuleFolder = folder) }
+    }
+
     fun setScreenshotFilter(filter: ScreenshotFilter) {
         _uiState.update { it.copy(screenshotFilter = filter) }
     }
@@ -181,7 +177,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 context,
                 android.Manifest.permission.WRITE_EXTERNAL_STORAGE
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
-                    !_uiState.value.customFolderUri.isNullOrEmpty()
+                !_uiState.value.customFolderUri.isNullOrEmpty()
         }
         _uiState.update { it.copy(hasStorageAccess = hasAccess) }
     }
@@ -200,69 +196,79 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun updateCleanApksEnabled(enabled: Boolean) {
-        val updated = _uiState.value.scheduleConfig.copy(cleanApksEnabled = enabled)
+    fun updateFolderRuleEnabled(folder: TargetFolder, enabled: Boolean) {
+        val current = _uiState.value.scheduleConfig
+        val updated = when (folder) {
+            TargetFolder.DOWNLOADS -> current.copy(
+                downloadsRule = current.downloadsRule.copy(isEnabled = enabled)
+            )
+            TargetFolder.SCREENSHOTS -> current.copy(
+                screenshotsRule = current.screenshotsRule.copy(isEnabled = enabled)
+            )
+        }
         saveAndReschedule(updated)
     }
 
-    fun updateCleanVideosEnabled(enabled: Boolean) {
-        val updated = _uiState.value.scheduleConfig.copy(cleanVideosEnabled = enabled)
-        saveAndReschedule(updated)
-    }
-
-    fun updateCleanOtherFilesEnabled(enabled: Boolean) {
-        val updated = _uiState.value.scheduleConfig.copy(cleanOtherFilesEnabled = enabled)
-        saveAndReschedule(updated)
-    }
-
-    fun updateCleanScreenshotsEnabled(enabled: Boolean) {
-        val updated = _uiState.value.scheduleConfig.copy(cleanScreenshotsEnabled = enabled)
+    fun toggleFolderCategory(folder: TargetFolder, category: FolderFileCategory) {
+        val current = _uiState.value.scheduleConfig
+        val rule = current.ruleFor(folder)
+        val nextCategories = if (category in rule.enabledCategories) {
+            rule.enabledCategories - category
+        } else {
+            rule.enabledCategories + category
+        }
+        val nextRule = rule.copy(enabledCategories = nextCategories)
+        val updated = when (folder) {
+            TargetFolder.DOWNLOADS -> current.copy(downloadsRule = nextRule)
+            TargetFolder.SCREENSHOTS -> current.copy(screenshotsRule = nextRule)
+        }
         saveAndReschedule(updated)
     }
 
     fun updateScreenshotMaxAgeDays(days: Int) {
-        val updated = _uiState.value.scheduleConfig.copy(screenshotMaxAgeDays = days.coerceAtLeast(1))
+        val clamped = days.coerceAtLeast(1)
+        val updated = _uiState.value.scheduleConfig.copy(screenshotMaxAgeDays = clamped)
         saveAndReschedule(updated)
-        scanScreenshots(days.coerceAtLeast(1))
+        scanScreenshots(clamped)
     }
 
     fun updateScheduleMode(mode: ScheduleMode) {
-        val updated = _uiState.value.scheduleConfig.copy(mode = mode)
-        saveAndReschedule(updated)
+        saveAndReschedule(_uiState.value.scheduleConfig.copy(mode = mode))
     }
 
     fun updateInterval(value: Int, unit: IntervalUnit) {
-        val updated = _uiState.value.scheduleConfig.copy(
-            intervalValue = value.coerceAtLeast(1),
-            intervalUnit = unit
+        saveAndReschedule(
+            _uiState.value.scheduleConfig.copy(
+                intervalValue = value.coerceAtLeast(1),
+                intervalUnit = unit
+            )
         )
-        saveAndReschedule(updated)
     }
 
     fun updateTargetTime(hour: Int, minute: Int) {
-        val updated = _uiState.value.scheduleConfig.copy(
-            targetHour = hour.coerceIn(0, 23),
-            targetMinute = minute.coerceIn(0, 59)
+        saveAndReschedule(
+            _uiState.value.scheduleConfig.copy(
+                targetHour = hour.coerceIn(0, 23),
+                targetMinute = minute.coerceIn(0, 59)
+            )
         )
-        saveAndReschedule(updated)
     }
 
     fun updateDayOfWeek(dayOfWeek: Int) {
-        val updated = _uiState.value.scheduleConfig.copy(dayOfWeek = dayOfWeek)
-        saveAndReschedule(updated)
+        saveAndReschedule(_uiState.value.scheduleConfig.copy(dayOfWeek = dayOfWeek))
     }
 
     fun updateConstraints(requireBatteryNotLow: Boolean, requireCharging: Boolean) {
-        val updated = _uiState.value.scheduleConfig.copy(
-            requireBatteryNotLow = requireBatteryNotLow,
-            requireCharging = requireCharging
+        saveAndReschedule(
+            _uiState.value.scheduleConfig.copy(
+                requireBatteryNotLow = requireBatteryNotLow,
+                requireCharging = requireCharging
+            )
         )
-        saveAndReschedule(updated)
     }
 
     fun updateNotifyOnCleanup(notify: Boolean) {
-        val updated = _uiState.value.scheduleConfig.copy(notifyOnCleanup = notify)
-        saveAndReschedule(updated)
+        saveAndReschedule(_uiState.value.scheduleConfig.copy(notifyOnCleanup = notify))
     }
 
     private fun saveAndReschedule(config: ScheduleConfig) {
@@ -277,23 +283,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isScanning = true) }
             val folderResult = apkScanner.scanApkFiles(_uiState.value.customFolderUri)
             val shotResult = screenshotScanner.scanScreenshots(_uiState.value.scheduleConfig.screenshotMaxAgeDays)
-            val apks = folderResult.files.filter { it.category == FolderFileCategory.APK }
-            val videos = folderResult.files.filter { it.category == FolderFileCategory.VIDEO }
-            val others = folderResult.files.filter { it.category == FolderFileCategory.OTHER }
-
             _uiState.update {
                 it.copy(
                     isScanning = false,
-                    scannedApks = apks,
-                    totalApkBytes = apks.sumOf { file -> file.sizeBytes },
-                    scannedVideos = videos,
-                    totalVideoBytes = videos.sumOf { file -> file.sizeBytes },
-                    scannedOtherFiles = others,
-                    totalOtherBytes = others.sumOf { file -> file.sizeBytes },
+                    scannedFolderFiles = folderResult.files,
                     folderDisplayName = folderResult.folderPath,
                     scannedScreenshots = shotResult.files,
-                    expiredScreenshotCount = shotResult.expiredCount,
-                    expiredScreenshotBytes = shotResult.expiredBytes,
                     totalScreenshotBytes = shotResult.totalBytes
                 )
             }
@@ -303,17 +298,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun scanApks() {
         viewModelScope.launch {
             val folderResult = apkScanner.scanApkFiles(_uiState.value.customFolderUri)
-            val apks = folderResult.files.filter { it.category == FolderFileCategory.APK }
-            val videos = folderResult.files.filter { it.category == FolderFileCategory.VIDEO }
-            val others = folderResult.files.filter { it.category == FolderFileCategory.OTHER }
             _uiState.update {
                 it.copy(
-                    scannedApks = apks,
-                    totalApkBytes = apks.sumOf { file -> file.sizeBytes },
-                    scannedVideos = videos,
-                    totalVideoBytes = videos.sumOf { file -> file.sizeBytes },
-                    scannedOtherFiles = others,
-                    totalOtherBytes = others.sumOf { file -> file.sizeBytes },
+                    scannedFolderFiles = folderResult.files,
                     folderDisplayName = folderResult.folderPath
                 )
             }
@@ -326,16 +313,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update {
                 it.copy(
                     scannedScreenshots = shotResult.files,
-                    expiredScreenshotCount = shotResult.expiredCount,
-                    expiredScreenshotBytes = shotResult.expiredBytes,
                     totalScreenshotBytes = shotResult.totalBytes
                 )
             }
         }
     }
 
+    private suspend fun deleteFolderFilesByCategory(
+        files: List<ApkFileInfo>
+    ): Map<FolderFileCategory, Pair<Int, Long>> {
+        val result = mutableMapOf<FolderFileCategory, Pair<Int, Long>>()
+        for ((category, group) in files.groupBy { it.category }) {
+            val del = apkScanner.deleteApkFiles(group)
+            if (del.deletedCount > 0) {
+                result[category] = del.deletedCount to del.bytesReclaimed
+            }
+        }
+        return result
+    }
+
     fun cleanExpiredScreenshotsOnly() {
-        val expired = _uiState.value.scannedScreenshots.filter { it.isExpired }
+        val expired = _uiState.value.eligibleScreenshots
         if (expired.isEmpty()) return
 
         viewModelScope.launch {
@@ -343,23 +341,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val deleteResult = screenshotScanner.deleteScreenshots(expired)
 
             prefs.recordCleanupRun(
-                apksDeleted = 0,
                 screenshotsDeleted = deleteResult.deletedCount,
                 bytesReclaimed = deleteResult.bytesReclaimed,
                 isAutomated = false
             )
 
-            val combined = CombinedCleanResult(
-                apksDeleted = 0,
-                apkBytes = 0L,
-                screenshotsDeleted = deleteResult.deletedCount,
-                screenshotBytes = deleteResult.bytesReclaimed
-            )
-
             _uiState.update {
                 it.copy(
                     isCleaning = false,
-                    lastCleanResult = combined,
+                    lastCleanResult = CombinedCleanResult(
+                        screenshotsDeleted = deleteResult.deletedCount,
+                        screenshotBytes = deleteResult.bytesReclaimed
+                    ),
                     statusMessage = context.getString(
                         R.string.status_purged_screenshots,
                         deleteResult.deletedCount
@@ -370,56 +363,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun deleteFolderFiles(files: List<ApkFileInfo>): FolderDeleteBreakdown {
-        val apkResult = apkScanner.deleteApkFiles(files.filter { it.category == FolderFileCategory.APK })
-        val videoResult = apkScanner.deleteApkFiles(files.filter { it.category == FolderFileCategory.VIDEO })
-        val otherResult = apkScanner.deleteApkFiles(files.filter { it.category == FolderFileCategory.OTHER })
-        return FolderDeleteBreakdown(
-            apksDeleted = apkResult.deletedCount,
-            apkBytes = apkResult.bytesReclaimed,
-            videosDeleted = videoResult.deletedCount,
-            videoBytes = videoResult.bytesReclaimed,
-            otherFilesDeleted = otherResult.deletedCount,
-            otherBytes = otherResult.bytesReclaimed
-        )
-    }
-
     fun cleanFolderFilesOnly() {
         val files = _uiState.value.enabledFolderFiles
         if (files.isEmpty()) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isCleaning = true) }
-            val deleted = deleteFolderFiles(files)
+            val breakdown = deleteFolderFilesByCategory(files)
+            val totalDeleted = breakdown.values.sumOf { it.first }
+            val totalBytes = breakdown.values.sumOf { it.second }
 
             prefs.recordCleanupRun(
-                apksDeleted = deleted.apksDeleted,
-                videosDeleted = deleted.videosDeleted,
-                otherFilesDeleted = deleted.otherFilesDeleted,
-                screenshotsDeleted = 0,
-                bytesReclaimed = deleted.totalBytes,
+                folderCategoryCounts = breakdown.mapValues { it.value.first },
+                bytesReclaimed = totalBytes,
                 isAutomated = false
-            )
-
-            val combined = CombinedCleanResult(
-                apksDeleted = deleted.apksDeleted,
-                apkBytes = deleted.apkBytes,
-                videosDeleted = deleted.videosDeleted,
-                videoBytes = deleted.videoBytes,
-                otherFilesDeleted = deleted.otherFilesDeleted,
-                otherBytes = deleted.otherBytes,
-                screenshotsDeleted = 0,
-                screenshotBytes = 0L
             )
 
             _uiState.update {
                 it.copy(
                     isCleaning = false,
-                    lastCleanResult = combined,
-                    statusMessage = context.getString(
-                        R.string.status_cleaned_files,
-                        deleted.totalDeleted
-                    )
+                    lastCleanResult = CombinedCleanResult(folderBreakdown = breakdown),
+                    statusMessage = context.getString(R.string.status_cleaned_files, totalDeleted)
                 )
             }
             scanApks()
@@ -429,11 +393,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun cleanAllPending() {
         viewModelScope.launch {
             _uiState.update { it.copy(isCleaning = true) }
-            val deleted = deleteFolderFiles(_uiState.value.enabledFolderFiles)
+            val breakdown = deleteFolderFilesByCategory(_uiState.value.enabledFolderFiles)
+            val folderDeleted = breakdown.values.sumOf { it.first }
+            val folderBytes = breakdown.values.sumOf { it.second }
 
             var shotCount = 0
             var shotBytes = 0L
-            val expiredShots = _uiState.value.scannedScreenshots.filter { it.isExpired }
+            val expiredShots = _uiState.value.eligibleScreenshots
             if (expiredShots.isNotEmpty()) {
                 val shotDel = screenshotScanner.deleteScreenshots(expiredShots)
                 shotCount = shotDel.deletedCount
@@ -441,32 +407,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             prefs.recordCleanupRun(
-                apksDeleted = deleted.apksDeleted,
-                videosDeleted = deleted.videosDeleted,
-                otherFilesDeleted = deleted.otherFilesDeleted,
+                folderCategoryCounts = breakdown.mapValues { it.value.first },
                 screenshotsDeleted = shotCount,
-                bytesReclaimed = deleted.totalBytes + shotBytes,
+                bytesReclaimed = folderBytes + shotBytes,
                 isAutomated = false
-            )
-
-            val combined = CombinedCleanResult(
-                apksDeleted = deleted.apksDeleted,
-                apkBytes = deleted.apkBytes,
-                videosDeleted = deleted.videosDeleted,
-                videoBytes = deleted.videoBytes,
-                otherFilesDeleted = deleted.otherFilesDeleted,
-                otherBytes = deleted.otherBytes,
-                screenshotsDeleted = shotCount,
-                screenshotBytes = shotBytes
             )
 
             _uiState.update {
                 it.copy(
                     isCleaning = false,
-                    lastCleanResult = combined,
+                    lastCleanResult = CombinedCleanResult(
+                        folderBreakdown = breakdown,
+                        screenshotsDeleted = shotCount,
+                        screenshotBytes = shotBytes
+                    ),
                     statusMessage = context.getString(
                         R.string.status_cleaned_all,
-                        deleted.totalDeleted,
+                        folderDeleted,
                         shotCount
                     )
                 )
@@ -480,10 +437,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val result = apkScanner.deleteApkFiles(listOf(apk))
             if (result.deletedCount > 0) {
                 prefs.recordCleanupRun(
-                    apksDeleted = if (apk.category == FolderFileCategory.APK) 1 else 0,
-                    videosDeleted = if (apk.category == FolderFileCategory.VIDEO) 1 else 0,
-                    otherFilesDeleted = if (apk.category == FolderFileCategory.OTHER) 1 else 0,
-                    screenshotsDeleted = 0,
+                    folderCategoryCounts = mapOf(apk.category to 1),
                     bytesReclaimed = result.bytesReclaimed,
                     isAutomated = false
                 )
@@ -497,7 +451,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val result = screenshotScanner.deleteScreenshots(listOf(shot))
             if (result.deletedCount > 0) {
                 prefs.recordCleanupRun(
-                    apksDeleted = 0,
                     screenshotsDeleted = 1,
                     bytesReclaimed = result.bytesReclaimed,
                     isAutomated = false
@@ -535,10 +488,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             prefs.clearHistory()
         }
     }
-
-    fun scanNow() = scanAllNow()
-
-    fun cleanNow() = cleanAllPending()
 
     fun dismissStatusMessage() {
         _uiState.update { it.copy(statusMessage = null) }

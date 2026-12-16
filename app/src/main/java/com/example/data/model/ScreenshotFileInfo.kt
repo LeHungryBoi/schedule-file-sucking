@@ -11,5 +11,6 @@ data class ScreenshotFileInfo(
     val dateTaken: Long,
     val ageDays: Double,
     val isExpired: Boolean,
-    val timeUntilExpiryMillis: Long
+    val timeUntilExpiryMillis: Long,
+    val category: FolderFileCategory = FolderFileCategory.IMAGES
 )

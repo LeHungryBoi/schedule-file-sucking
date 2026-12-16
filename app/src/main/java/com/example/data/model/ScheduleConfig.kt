@@ -9,6 +9,22 @@ enum class ScheduleMode {
     DAY_OF_WEEK
 }
 
+enum class TargetFolder {
+    DOWNLOADS,
+    SCREENSHOTS
+}
+
+data class FolderCleanRule(
+    val isEnabled: Boolean = true,
+    val enabledCategories: Set<FolderFileCategory> = emptySet()
+) {
+    val activeCategories: Set<FolderFileCategory>
+        get() = if (isEnabled) enabledCategories else emptySet()
+
+    val hasActiveTargets: Boolean
+        get() = activeCategories.isNotEmpty()
+}
+
 enum class IntervalUnit(@param:StringRes val labelRes: Int, val daysMultiplier: Long) {
     DAYS(R.string.days_unit, 1L),
     WEEKS(R.string.weeks_unit, 7L),
@@ -17,11 +33,15 @@ enum class IntervalUnit(@param:StringRes val labelRes: Int, val daysMultiplier: 
 
 data class ScheduleConfig(
     val isEnabled: Boolean = false,
-    val cleanApksEnabled: Boolean = true,
-    val cleanVideosEnabled: Boolean = false,
-    val cleanOtherFilesEnabled: Boolean = false,
-    val cleanScreenshotsEnabled: Boolean = true,
-    val screenshotMaxAgeDays: Int = 1, // Keep screenshots up to N days old
+    val downloadsRule: FolderCleanRule = FolderCleanRule(
+        isEnabled = true,
+        enabledCategories = setOf(FolderFileCategory.APPS)
+    ),
+    val screenshotsRule: FolderCleanRule = FolderCleanRule(
+        isEnabled = true,
+        enabledCategories = setOf(FolderFileCategory.IMAGES)
+    ),
+    val screenshotMaxAgeDays: Int = 1, // Keep screenshot-folder files up to N days old
     val mode: ScheduleMode = ScheduleMode.INTERVAL,
     val intervalValue: Int = 1,
     val intervalUnit: IntervalUnit = IntervalUnit.DAYS,
@@ -32,6 +52,14 @@ data class ScheduleConfig(
     val requireCharging: Boolean = false,
     val notifyOnCleanup: Boolean = true
 ) {
+    val hasAnyActiveTarget: Boolean
+        get() = downloadsRule.hasActiveTargets || screenshotsRule.hasActiveTargets
+
+    fun ruleFor(folder: TargetFolder): FolderCleanRule = when (folder) {
+        TargetFolder.DOWNLOADS -> downloadsRule
+        TargetFolder.SCREENSHOTS -> screenshotsRule
+    }
+
     /**
      * Calculates total interval in days for INTERVAL mode
      */

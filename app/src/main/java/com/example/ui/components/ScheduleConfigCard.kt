@@ -35,9 +35,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.model.FolderCleanRule
+import com.example.data.model.FolderFileCategory
 import com.example.data.model.IntervalUnit
 import com.example.data.model.ScheduleConfig
 import com.example.data.model.ScheduleMode
+import com.example.data.model.TargetFolder
 import com.example.ui.theme.SkeuoCheckbox
 import com.example.ui.theme.SkeuoHairline
 import com.example.ui.theme.SkeuoIconButton
@@ -47,20 +50,21 @@ import com.example.util.FormatUtils
 import java.util.Calendar
 
 /**
- * Rules tab body split into three calm, titled grouped panels: Targets, Schedule, and Conditions.
+ * Rules tab body split into three calm, titled grouped panels: Folder Rules, Schedule, and Conditions.
  */
 @Composable
 fun ScheduleConfigCard(
     config: ScheduleConfig,
+    selectedFolder: TargetFolder,
+    folderDisplayName: String,
+    onSelectFolder: (TargetFolder) -> Unit,
+    onUpdateFolderRuleEnabled: (TargetFolder, Boolean) -> Unit,
+    onToggleFolderCategory: (TargetFolder, FolderFileCategory) -> Unit,
+    onUpdateScreenshotRetentionDays: (Int) -> Unit,
     onUpdateMode: (ScheduleMode) -> Unit,
     onUpdateInterval: (Int, IntervalUnit) -> Unit,
     onUpdateTargetTime: (Int, Int) -> Unit,
     onUpdateDayOfWeek: (Int) -> Unit,
-    onUpdateCleanApks: (Boolean) -> Unit,
-    onUpdateCleanVideos: (Boolean) -> Unit,
-    onUpdateCleanOtherFiles: (Boolean) -> Unit,
-    onUpdateCleanScreenshots: (Boolean) -> Unit,
-    onUpdateScreenshotRetentionDays: (Int) -> Unit,
     onUpdateConstraints: (Boolean, Boolean) -> Unit,
     onUpdateNotification: (Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -71,12 +75,13 @@ fun ScheduleConfigCard(
             .testTag("schedule_config_card"),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        TargetsSection(
+        FolderRulesSection(
             config = config,
-            onUpdateCleanApks = onUpdateCleanApks,
-            onUpdateCleanVideos = onUpdateCleanVideos,
-            onUpdateCleanOtherFiles = onUpdateCleanOtherFiles,
-            onUpdateCleanScreenshots = onUpdateCleanScreenshots,
+            selectedFolder = selectedFolder,
+            folderDisplayName = folderDisplayName,
+            onSelectFolder = onSelectFolder,
+            onUpdateFolderRuleEnabled = onUpdateFolderRuleEnabled,
+            onToggleFolderCategory = onToggleFolderCategory,
             onUpdateScreenshotRetentionDays = onUpdateScreenshotRetentionDays
         )
 
@@ -97,99 +102,239 @@ fun ScheduleConfigCard(
 }
 
 @Composable
-private fun TargetsSection(
+private fun FolderRulesSection(
     config: ScheduleConfig,
-    onUpdateCleanApks: (Boolean) -> Unit,
-    onUpdateCleanVideos: (Boolean) -> Unit,
-    onUpdateCleanOtherFiles: (Boolean) -> Unit,
-    onUpdateCleanScreenshots: (Boolean) -> Unit,
+    selectedFolder: TargetFolder,
+    folderDisplayName: String,
+    onSelectFolder: (TargetFolder) -> Unit,
+    onUpdateFolderRuleEnabled: (TargetFolder, Boolean) -> Unit,
+    onToggleFolderCategory: (TargetFolder, FolderFileCategory) -> Unit,
     onUpdateScreenshotRetentionDays: (Int) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SkeuoSectionHeader(title = stringResource(R.string.active_targets_header))
+    val offShort = stringResource(R.string.rule_off_short)
+    val downloadsShortName = stringResource(R.string.segment_folder)
+    val screenshotsName = stringResource(R.string.segment_screenshots)
+
+    val dlBadge = if (config.downloadsRule.isEnabled) "${config.downloadsRule.enabledCategories.size}" else offShort
+    val shotBadge = if (config.screenshotsRule.isEnabled) "${config.screenshotsRule.enabledCategories.size}" else offShort
+
+    val activeRule: FolderCleanRule = config.ruleFor(selectedFolder)
+    val activeAccent = if (selectedFolder == TargetFolder.DOWNLOADS) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.secondary
+    }
+    val activeContainer = if (selectedFolder == TargetFolder.DOWNLOADS) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+    }
+    val activeFolderTitle = if (selectedFolder == TargetFolder.DOWNLOADS) {
+        folderDisplayName.substringAfterLast('/').ifEmpty { stringResource(R.string.downloads) }
+    } else {
+        screenshotsName
+    }
+    val totalCategories = FolderFileCategory.entries.size
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SkeuoSectionHeader(title = stringResource(R.string.section_folder_rules))
+            SkeuoSegmentedControl(
+                options = listOf(
+                    SegmentedOption(
+                        value = TargetFolder.DOWNLOADS,
+                        label = "$downloadsShortName ($dlBadge)",
+                        testTag = "rule_folder_downloads"
+                    ),
+                    SegmentedOption(
+                        value = TargetFolder.SCREENSHOTS,
+                        label = "$screenshotsName ($shotBadge)",
+                        testTag = "rule_folder_screenshots"
+                    )
+                ),
+                selected = selectedFolder,
+                onSelect = onSelectFolder,
+                activeTint = activeAccent,
+                activeContentColor = if (selectedFolder == TargetFolder.DOWNLOADS) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSecondary
+                }
+            )
+        }
+
         SkeuoPanel {
             Column(modifier = Modifier.fillMaxWidth()) {
                 SwitchSettingRow(
-                    title = stringResource(R.string.clean_downloaded_apks),
-                    subtitle = stringResource(R.string.clean_apk_desc),
-                    checked = config.cleanApksEnabled,
-                    onCheckedChange = onUpdateCleanApks,
-                    checkedColor = MaterialTheme.colorScheme.primary,
-                    testTag = "clean_apks_toggle"
-                )
-                SkeuoHairline(modifier = Modifier.padding(horizontal = 16.dp))
-                SwitchSettingRow(
-                    title = stringResource(R.string.clean_videos),
-                    subtitle = stringResource(R.string.clean_videos_desc),
-                    checked = config.cleanVideosEnabled,
-                    onCheckedChange = onUpdateCleanVideos,
-                    checkedColor = MaterialTheme.colorScheme.primary,
-                    testTag = "clean_videos_toggle"
-                )
-                SkeuoHairline(modifier = Modifier.padding(horizontal = 16.dp))
-                SwitchSettingRow(
-                    title = stringResource(R.string.clean_other_files),
-                    subtitle = stringResource(R.string.clean_other_files_desc),
-                    checked = config.cleanOtherFilesEnabled,
-                    onCheckedChange = onUpdateCleanOtherFiles,
-                    checkedColor = MaterialTheme.colorScheme.primary,
-                    testTag = "clean_other_files_toggle"
-                )
-                SkeuoHairline(modifier = Modifier.padding(horizontal = 16.dp))
-                SwitchSettingRow(
-                    title = stringResource(R.string.clean_expired_screenshots),
-                    subtitle = stringResource(R.string.clean_screenshots_desc, config.screenshotMaxAgeDays),
-                    checked = config.cleanScreenshotsEnabled,
-                    onCheckedChange = onUpdateCleanScreenshots,
-                    checkedColor = MaterialTheme.colorScheme.secondary,
-                    testTag = "clean_screenshots_toggle"
+                    title = stringResource(R.string.clean_folder_title, activeFolderTitle),
+                    subtitle = if (activeRule.isEnabled) {
+                        stringResource(R.string.rule_types_selected, activeRule.enabledCategories.size, totalCategories)
+                    } else {
+                        stringResource(R.string.rule_paused)
+                    },
+                    checked = activeRule.isEnabled,
+                    onCheckedChange = { onUpdateFolderRuleEnabled(selectedFolder, it) },
+                    checkedColor = activeAccent,
+                    testTag = "folder_rule_toggle_${selectedFolder.name.lowercase()}"
                 )
 
-                AnimatedVisibility(visible = config.cleanScreenshotsEnabled) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 14.dp, top = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                AnimatedVisibility(visible = activeRule.isEnabled) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        if (selectedFolder == TargetFolder.SCREENSHOTS) {
+                            SkeuoHairline(modifier = Modifier.padding(horizontal = 16.dp))
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.retention_window_label),
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = if (config.screenshotMaxAgeDays == 1) {
+                                            stringResource(R.string.retention_one_day)
+                                        } else {
+                                            stringResource(R.string.retention_many_days, config.screenshotMaxAgeDays)
+                                        },
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
+                                SkeuoSegmentedControl(
+                                    options = listOf(1, 3, 7, 14, 30).map { days ->
+                                        SegmentedOption(days, stringResource(R.string.days_short, days))
+                                    },
+                                    selected = config.screenshotMaxAgeDays,
+                                    onSelect = onUpdateScreenshotRetentionDays,
+                                    activeTint = MaterialTheme.colorScheme.secondary,
+                                    activeContentColor = MaterialTheme.colorScheme.onSecondary,
+                                    monospace = true
+                                )
+                            }
+                        }
+
+                        SkeuoHairline(modifier = Modifier.padding(horizontal = 16.dp))
+
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = stringResource(R.string.retention_window_label),
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                text = stringResource(R.string.file_types_header).uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 0.7.sp
+                                ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = if (config.screenshotMaxAgeDays == 1) {
-                                    stringResource(R.string.retention_one_day)
-                                } else {
-                                    stringResource(R.string.retention_many_days, config.screenshotMaxAgeDays)
-                                },
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp
-                                ),
-                                color = MaterialTheme.colorScheme.secondary
+                                text = stringResource(R.string.file_types_hint),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        SkeuoSegmentedControl(
-                            options = listOf(1, 3, 7, 14, 30).map { days ->
-                                SegmentedOption(days, stringResource(R.string.days_short, days))
-                            },
-                            selected = config.screenshotMaxAgeDays,
-                            onSelect = onUpdateScreenshotRetentionDays,
-                            activeTint = MaterialTheme.colorScheme.secondary,
-                            activeContentColor = MaterialTheme.colorScheme.onSecondary,
-                            monospace = true
-                        )
+
+                        FolderFileCategory.entries.forEachIndexed { index, category ->
+                            if (index > 0) {
+                                SkeuoHairline(modifier = Modifier.padding(start = 62.dp, end = 16.dp))
+                            }
+                            val isChecked = category in activeRule.enabledCategories
+                            FileCategoryToggleRow(
+                                category = category,
+                                checked = isChecked,
+                                activeAccent = activeAccent,
+                                activeContainer = activeContainer,
+                                onToggle = { onToggleFolderCategory(selectedFolder, category) },
+                                testTag = "cat_toggle_${selectedFolder.name.lowercase()}_${category.name.lowercase()}"
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FileCategoryToggleRow(
+    category: FolderFileCategory,
+    checked: Boolean,
+    activeAccent: Color,
+    activeContainer: Color,
+    onToggle: () -> Unit,
+    testTag: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 58.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = LocalIndication.current,
+                onClick = onToggle
+            )
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SkeuoSoftIcon(
+            icon = FileCategoryUi.icon(category),
+            tint = if (checked) activeAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            containerColor = if (checked) activeContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+            size = 34.dp,
+            iconSize = 18.dp,
+            cornerRadius = 9.dp
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = stringResource(FileCategoryUi.labelRes(category)),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = stringResource(FileCategoryUi.formatsRes(category)),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        SkeuoCheckbox(
+            checked = checked,
+            onCheckedChange = null,
+            accent = activeAccent
+        )
     }
 }
 

@@ -6,6 +6,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import com.example.data.model.FileCategoryClassifier
+import com.example.data.model.FolderFileCategory
 import com.example.data.model.ScreenshotFileInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -88,6 +90,13 @@ class ScreenshotScanner(private val context: Context) {
                     val isExpired = ageMillis >= maxAgeMillis
                     val timeUntilExpiryMillis = if (isExpired) 0L else (maxAgeMillis - ageMillis)
 
+                    val classified = FileCategoryClassifier.classify(name)
+                    val category = if (classified == FolderFileCategory.OTHER) {
+                        FolderFileCategory.IMAGES
+                    } else {
+                        classified
+                    }
+
                     val item = ScreenshotFileInfo(
                         id = id,
                         name = name,
@@ -97,7 +106,8 @@ class ScreenshotScanner(private val context: Context) {
                         dateTaken = dateTaken,
                         ageDays = ageDays,
                         isExpired = isExpired,
-                        timeUntilExpiryMillis = timeUntilExpiryMillis
+                        timeUntilExpiryMillis = timeUntilExpiryMillis,
+                        category = category
                     )
                     val key = if (path.isNotEmpty()) path else contentUri.toString()
                     screenshotItems[key] = item
@@ -150,9 +160,7 @@ class ScreenshotScanner(private val context: Context) {
         val files = folder.listFiles() ?: return
 
         for (file in files) {
-            if (!file.isFile) continue
-            val ext = file.extension.lowercase()
-            if (ext != "png" && ext != "jpg" && ext != "jpeg" && ext != "webp") continue
+            if (!file.isFile || file.name.startsWith(".")) continue
 
             val path = file.absolutePath
             if (output.containsKey(path)) continue
@@ -174,7 +182,8 @@ class ScreenshotScanner(private val context: Context) {
                 dateTaken = dateTaken,
                 ageDays = ageDays,
                 isExpired = isExpired,
-                timeUntilExpiryMillis = timeUntilExpiryMillis
+                timeUntilExpiryMillis = timeUntilExpiryMillis,
+                category = FileCategoryClassifier.classify(file.name)
             )
             output[path] = item
         }

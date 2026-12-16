@@ -2,6 +2,7 @@ package com.example.util
 
 import android.content.Context
 import com.example.R
+import com.example.data.model.FolderFileCategory
 import com.example.data.model.IntervalUnit
 import com.example.data.model.ScheduleConfig
 import com.example.data.model.ScheduleMode
@@ -69,15 +70,30 @@ object FormatUtils {
         return context.getString(if (short) names.second else names.first)
     }
 
+    fun getCategoryLabel(context: Context, category: FolderFileCategory): String {
+        val res = when (category) {
+            FolderFileCategory.APPS -> R.string.cat_apps
+            FolderFileCategory.IMAGES -> R.string.cat_images
+            FolderFileCategory.VIDEOS -> R.string.cat_videos
+            FolderFileCategory.AUDIO -> R.string.cat_audio
+            FolderFileCategory.ARCHIVES -> R.string.cat_archives
+            FolderFileCategory.DOCUMENTS -> R.string.cat_documents
+            FolderFileCategory.OTHER -> R.string.cat_other
+        }
+        return context.getString(res)
+    }
+
     fun formatScheduleSummary(context: Context, config: ScheduleConfig): String {
         if (!config.isEnabled) return context.getString(R.string.automation_paused_summary)
         val timeStr = formatTimeOnly(context, config.targetHour, config.targetMinute)
         val targetParts = buildList {
-            if (config.cleanApksEnabled) add(context.getString(R.string.schedule_target_apks))
-            if (config.cleanVideosEnabled) add(context.getString(R.string.schedule_target_videos))
-            if (config.cleanOtherFilesEnabled) add(context.getString(R.string.schedule_target_other_files))
-            if (config.cleanScreenshotsEnabled) {
-                add(context.getString(R.string.schedule_target_screenshots, config.screenshotMaxAgeDays))
+            val dlCount = config.downloadsRule.activeCategories.size
+            if (dlCount > 0) {
+                add(context.getString(R.string.folder_rule_short, context.getString(R.string.segment_folder), dlCount))
+            }
+            val shotCount = config.screenshotsRule.activeCategories.size
+            if (shotCount > 0) {
+                add(context.getString(R.string.folder_rule_short, context.getString(R.string.segment_screenshots), shotCount))
             }
         }
         val targets = if (targetParts.isEmpty()) {

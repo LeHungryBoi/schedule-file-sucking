@@ -15,8 +15,8 @@ object WorkManagerScheduler {
     fun scheduleOrCancel(context: Context, config: ScheduleConfig) {
         val workManager = WorkManager.getInstance(context)
 
-        // Cancel if automation disabled or neither cleaner is active
-        if (!config.isEnabled || (!config.cleanApksEnabled && !config.cleanScreenshotsEnabled)) {
+        // Cancel if automation disabled or no folder has active file types
+        if (!config.isEnabled || !config.hasAnyActiveTarget) {
             workManager.cancelUniqueWork(ApkCleanupWorker.WORK_NAME)
             return
         }

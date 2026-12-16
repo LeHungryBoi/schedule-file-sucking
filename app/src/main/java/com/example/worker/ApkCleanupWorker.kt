@@ -33,73 +33,54 @@ class ApkCleanupWorker(
         val prefs = PreferencesManager(appContext)
         val config = prefs.scheduleConfigFlow.first()
 
-        if (!config.isEnabled ||
-            (!config.cleanApksEnabled && !config.cleanVideosEnabled &&
-                !config.cleanOtherFilesEnabled && !config.cleanScreenshotsEnabled)
-        ) {
-            // Automation disabled or no cleaner active
+        if (!config.isEnabled || !config.hasAnyActiveTarget) {
             return Result.success()
         }
 
-        var apksDeleted = 0
-        var apkBytes = 0L
-        var videosDeleted = 0
-        var videoBytes = 0L
-        var otherFilesDeleted = 0
-        var otherBytes = 0L
+        val folderCounts = mutableMapOf<FolderFileCategory, Int>()
+        var folderBytes = 0L
 
-        // 1. Clean enabled folder file categories
-        if (config.cleanApksEnabled || config.cleanVideosEnabled || config.cleanOtherFilesEnabled) {
+        // 1. Clean enabled file categories in Downloads / custom folder
+        val activeDownloadCategories = config.downloadsRule.activeCategories
+        if (activeDownloadCategories.isNotEmpty()) {
             val customFolderUri = prefs.customFolderUriFlow.first()
             val apkScanner = ApkScanner(appContext)
             val folderScanResult = apkScanner.scanApkFiles(customFolderUri)
 
-            if (config.cleanApksEnabled) {
-                val deleteResult = apkScanner.deleteApkFiles(
-                    folderScanResult.files.filter { it.category == FolderFileCategory.APK }
-                )
-                apksDeleted = deleteResult.deletedCount
-                apkBytes = deleteResult.bytesReclaimed
-            }
-            if (config.cleanVideosEnabled) {
-                val deleteResult = apkScanner.deleteApkFiles(
-                    folderScanResult.files.filter { it.category == FolderFileCategory.VIDEO }
-                )
-                videosDeleted = deleteResult.deletedCount
-                videoBytes = deleteResult.bytesReclaimed
-            }
-            if (config.cleanOtherFilesEnabled) {
-                val deleteResult = apkScanner.deleteApkFiles(
-                    folderScanResult.files.filter { it.category == FolderFileCategory.OTHER }
-                )
-                otherFilesDeleted = deleteResult.deletedCount
-                otherBytes = deleteResult.bytesReclaimed
+            for (category in activeDownloadCategories) {
+                val matching = folderScanResult.files.filter { it.category == category }
+                if (matching.isNotEmpty()) {
+                    val deleteResult = apkScanner.deleteApkFiles(matching)
+                    if (deleteResult.deletedCount > 0) {
+                        folderCounts[category] = deleteResult.deletedCount
+                        folderBytes += deleteResult.bytesReclaimed
+                    }
+                }
             }
         }
 
-        // 2. Clean expired screenshots if enabled
+        // 2. Clean expired files matching enabled categories in Screenshots folder
         var screenshotsDeleted = 0
         var screenshotBytes = 0L
-
-        if (config.cleanScreenshotsEnabled) {
+        val activeScreenshotCategories = config.screenshotsRule.activeCategories
+        if (activeScreenshotCategories.isNotEmpty()) {
             val screenshotScanner = ScreenshotScanner(appContext)
             val screenshotScan = screenshotScanner.scanScreenshots(config.screenshotMaxAgeDays)
-            val expiredList = screenshotScan.files.filter { it.isExpired }
-            if (expiredList.isNotEmpty()) {
-                val deleteResult = screenshotScanner.deleteScreenshots(expiredList)
+            val expiredEligible = screenshotScan.files.filter {
+                it.isExpired && it.category in activeScreenshotCategories
+            }
+            if (expiredEligible.isNotEmpty()) {
+                val deleteResult = screenshotScanner.deleteScreenshots(expiredEligible)
                 screenshotsDeleted = deleteResult.deletedCount
                 screenshotBytes = deleteResult.bytesReclaimed
             }
         }
 
-        val totalDeleted = apksDeleted + videosDeleted + otherFilesDeleted + screenshotsDeleted
-        val totalBytes = apkBytes + videoBytes + otherBytes + screenshotBytes
+        val totalDeleted = folderCounts.values.sum() + screenshotsDeleted
+        val totalBytes = folderBytes + screenshotBytes
 
-        // Record history
         prefs.recordCleanupRun(
-            apksDeleted = apksDeleted,
-            videosDeleted = videosDeleted,
-            otherFilesDeleted = otherFilesDeleted,
+            folderCategoryCounts = folderCounts,
             screenshotsDeleted = screenshotsDeleted,
             bytesReclaimed = totalBytes,
             isAutomated = true
@@ -107,9 +88,7 @@ class ApkCleanupWorker(
 
         if (config.notifyOnCleanup && totalDeleted > 0) {
             sendCleanupNotification(
-                apksCount = apksDeleted,
-                videosCount = videosDeleted,
-                otherFilesCount = otherFilesDeleted,
+                folderCounts = folderCounts,
                 screenshotsCount = screenshotsDeleted,
                 bytes = totalBytes
             )
@@ -119,9 +98,7 @@ class ApkCleanupWorker(
     }
 
     private fun sendCleanupNotification(
-        apksCount: Int,
-        videosCount: Int,
-        otherFilesCount: Int,
+        folderCounts: Map<FolderFileCategory, Int>,
         screenshotsCount: Int,
         bytes: Long
     ) {
@@ -151,11 +128,16 @@ class ApkCleanupWorker(
 
         val formattedSize = FormatUtils.formatBytes(appContext, bytes)
         val details = buildList {
-            if (apksCount > 0) add(appContext.getString(R.string.notification_apks, apksCount))
-            if (videosCount > 0) add(appContext.getString(R.string.notification_videos, videosCount))
-            if (otherFilesCount > 0) add(appContext.getString(R.string.notification_other_files, otherFilesCount))
-            if (screenshotsCount > 0) add(appContext.getString(R.string.notification_screenshots, screenshotsCount))
-        }.joinToString(appContext.getString(R.string.and_connector))
+            FolderFileCategory.entries.forEach { cat ->
+                val count = folderCounts[cat] ?: 0
+                if (count > 0) {
+                    add("$count ${FormatUtils.getCategoryLabel(appContext, cat)}")
+                }
+            }
+            if (screenshotsCount > 0) {
+                add(appContext.getString(R.string.notification_screenshots, screenshotsCount))
+            }
+        }.joinToString(appContext.getString(R.string.and_connector_spaced))
 
         val message = appContext.getString(R.string.notification_message, formattedSize, details)
 

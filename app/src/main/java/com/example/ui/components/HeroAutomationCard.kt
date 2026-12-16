@@ -52,10 +52,7 @@ fun HeroAutomationCard(
 ) {
     val isEnabled = config.isEnabled
     val context = LocalContext.current
-    val hasAnyTarget = config.cleanApksEnabled ||
-        config.cleanVideosEnabled ||
-        config.cleanOtherFilesEnabled ||
-        config.cleanScreenshotsEnabled
+    val hasAnyTarget = config.hasAnyActiveTarget
 
     Column(modifier = modifier.fillMaxWidth()) {
         SkeuoSectionHeader(title = stringResource(R.string.section_automation))
@@ -165,27 +162,26 @@ fun HeroAutomationCard(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                if (config.cleanApksEnabled) {
+                                val dlCategories = config.downloadsRule.activeCategories
+                                if (dlCategories.isNotEmpty()) {
                                     SkeuoTag(
-                                        text = stringResource(R.string.apk_badge),
+                                        text = stringResource(
+                                            R.string.folder_tag_summary,
+                                            stringResource(R.string.segment_folder),
+                                            FileCategoryUi.formatCategoryList(context, dlCategories)
+                                        ),
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
-                                if (config.cleanVideosEnabled) {
+                                val shotCategories = config.screenshotsRule.activeCategories
+                                if (shotCategories.isNotEmpty()) {
                                     SkeuoTag(
-                                        text = stringResource(R.string.badge_videos),
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                if (config.cleanOtherFilesEnabled) {
-                                    SkeuoTag(
-                                        text = stringResource(R.string.badge_other_files),
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                if (config.cleanScreenshotsEnabled) {
-                                    SkeuoTag(
-                                        text = stringResource(R.string.shots_badge, config.screenshotMaxAgeDays),
+                                        text = stringResource(
+                                            R.string.screenshots_tag_summary,
+                                            stringResource(R.string.segment_screenshots),
+                                            config.screenshotMaxAgeDays,
+                                            FileCategoryUi.formatCategoryList(context, shotCategories)
+                                        ),
                                         color = MaterialTheme.colorScheme.secondary
                                     )
                                 }
