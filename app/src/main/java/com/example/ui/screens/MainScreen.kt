@@ -1,15 +1,10 @@
 package com.example.ui.screens
 
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,10 +51,12 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -181,34 +178,53 @@ fun MainScreen(
                     }
                 },
                 actions = {
+                    // Drive rotation from frame time so the developer "Animator duration scale"
+                    // cannot speed it into invisibility. Only 40% of that setting's influence
+                    // is applied (e.g. 0.1x system -> 0.64x effective).
+                    val animatorScale = remember(context) {
+                        Settings.Global.getFloat(
+                            context.contentResolver,
+                            Settings.Global.ANIMATOR_DURATION_SCALE,
+                            1f
+                        ).coerceAtLeast(0f)
+                    }
+                    val animationFactor = 1f + (animatorScale - 1f) * 0.4f
+
                     var spinKey by remember { mutableIntStateOf(0) }
-                    val spin = remember { Animatable(0f) }
-                    val infiniteTransition = rememberInfiniteTransition(label = "scan")
-                    val scanningAngle by infiniteTransition.animateFloat(
-                        initialValue = 0f,
-                        targetValue = 360f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(durationMillis = 800, easing = LinearEasing)
-                        ),
-                        label = "scan_angle"
-                    )
-                    LaunchedEffect(spinKey) {
-                        if (spinKey > 0) {
-                            spin.snapTo(0f)
-                            spin.animateTo(
-                                targetValue = 360f,
-                                animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing)
-                            )
+                    var rotation by remember { mutableFloatStateOf(0f) }
+                    val isScanning = uiState.isScanning
+
+                    LaunchedEffect(isScanning, spinKey) {
+                        if (isScanning) {
+                            var lastFrame = withFrameNanos { it }
+                            while (true) {
+                                val now = withFrameNanos { it }
+                                val deltaMs = (now - lastFrame) / 1_000_000f
+                                lastFrame = now
+                                rotation = (rotation + deltaMs / (1000f * animationFactor) * 360f) % 360f
+                            }
+                        } else if (spinKey > 0) {
+                            val startFrame = withFrameNanos { it }
+                            val durationMs = 900f * animationFactor
+                            while (true) {
+                                val now = withFrameNanos { it }
+                                val elapsed = (now - startFrame) / 1_000_000f
+                                val fraction = (elapsed / durationMs).coerceIn(0f, 1f)
+                                rotation = FastOutSlowInEasing.transform(fraction) * 360f
+                                if (fraction >= 1f) {
+                                    rotation = 0f
+                                    break
+                                }
+                            }
                         }
                     }
-                    val rotation = if (uiState.isScanning) scanningAngle else spin.value
 
                     SkeuoIconButton(
                         onClick = {
                             spinKey++
                             viewModel.scanAllNow()
                         },
-                        enabled = !uiState.isScanning,
+                        enabled = !isScanning,
                         modifier = Modifier
                             .size(34.dp)
                             .testTag("top_refresh_btn"),
