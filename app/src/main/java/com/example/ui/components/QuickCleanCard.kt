@@ -45,21 +45,24 @@ import com.example.util.FormatUtils
 
 @Composable
 fun QuickCleanCard(
+    folderFileCount: Int,
+    folderFileBytes: Long,
     apkCount: Int,
-    apkBytes: Long,
+    videoCount: Int,
+    otherFileCount: Int,
     expiredScreenshotCount: Int,
     expiredScreenshotBytes: Long,
     folderName: String,
     isScanning: Boolean,
     isCleaning: Boolean,
     onCleanAll: () -> Unit,
-    onCleanApksOnly: () -> Unit,
+    onCleanFolderFilesOnly: () -> Unit,
     onCleanScreenshotsOnly: () -> Unit,
     onRefreshScan: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val totalReclaimableBytes = apkBytes + expiredScreenshotBytes
-    val totalPendingFiles = apkCount + expiredScreenshotCount
+    val totalReclaimableBytes = folderFileBytes + expiredScreenshotBytes
+    val totalPendingFiles = folderFileCount + expiredScreenshotCount
     val context = LocalContext.current
 
     Card(
@@ -155,7 +158,7 @@ fun QuickCleanCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = stringResource(R.string.apk_downloads_label),
+                                text = stringResource(R.string.folder_files_label),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold
@@ -166,7 +169,7 @@ fun QuickCleanCard(
                         Spacer(modifier = Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
-                                text = "$apkCount",
+                                text = "$folderFileCount",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace,
@@ -175,7 +178,7 @@ fun QuickCleanCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "(${FormatUtils.formatBytes(context, apkBytes)})",
+                                text = "(${FormatUtils.formatBytes(context, folderFileBytes)})",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 10.sp,
                                     fontFamily = FontFamily.Monospace
@@ -186,6 +189,20 @@ fun QuickCleanCard(
                         Text(
                             text = folderName,
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.folder_breakdown,
+                                apkCount,
+                                videoCount,
+                                otherFileCount
+                            ),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.sp,
+                                fontFamily = FontFamily.Monospace
+                            ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
                         )
@@ -332,10 +349,10 @@ fun QuickCleanCard(
                     )
                 }
 
-                // Secondary Action 1: APKs Only
+                // Secondary Action 1: Folder Files Only
                 OutlinedButton(
-                    onClick = onCleanApksOnly,
-                    enabled = apkCount > 0 && !isCleaning,
+                    onClick = onCleanFolderFilesOnly,
+                    enabled = folderFileCount > 0 && !isCleaning,
                     modifier = Modifier
                         .weight(0.9f)
                         .height(36.dp)
@@ -344,11 +361,11 @@ fun QuickCleanCard(
                             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                             RoundedCornerShape(6.dp)
                         )
-                        .testTag("clean_apks_only_button"),
+                        .testTag("clean_files_only_button"),
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.apks_button, apkCount),
+                        text = stringResource(R.string.files_button, folderFileCount),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
                     )
                 }

@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">儲存清潔器</string>
     <string name="automation_title">自動清潔</string>
-    <string name="automation_desc">定期清除 APK 安裝檔與過期截圖</string>
+    <string name="automation_desc">定期清除資料夾內檔案與過期截圖</string>
     <string name="clean_now">立即清潔</string>
     <string name="interval_title">清潔排程</string>
     <string name="days_unit">天</string>
@@ -25,6 +25,7 @@
     <string name="expand">展開</string>
     <string name="delete">刪除</string>
     <string name="delete_this_apk">刪除此 APK</string>
+    <string name="delete_this_file">刪除此檔案</string>
     <string name="app_icon">應用程式圖示</string>
     <string name="scan_storage">掃描儲存空間</string>
     <string name="how_it_works">運作原理</string>
@@ -44,10 +45,14 @@
     <string name="confirm_full_sweep_title">執行完整儲存清潔？</string>
     <string name="confirm_delete_apks_message">將從「%2$s」刪除 %1$d 個 .apk 安裝檔，釋出 %3$s 空間。</string>
     <string name="confirm_purge_screenshots_message">將永久刪除 %1$d 張超過 %2$d 天的截圖，釋出 %3$s 空間。</string>
-    <string name="confirm_full_sweep_message">將清除 %1$d 個 APK 檔案與 %2$d 張過期截圖，共計釋出 %3$s 空間。</string>
+    <string name="confirm_full_sweep_message">將清除 %1$d 個檔案與 %2$d 張過期截圖，共計釋出 %3$s 空間。</string>
+    <string name="confirm_delete_files_title">刪除資料夾內檔案？</string>
+    <string name="confirm_delete_files_message">將從「%2$s」刪除 %1$d 個檔案，釋出 %3$s 空間。</string>
     <string name="execute_purge">執行清潔</string>
     <string name="maintenance_complete">清潔完成</string>
     <string name="result_apks">%1$d 個 APK 檔案（%2$s）</string>
+    <string name="result_videos">%1$d 個影片（%2$s）</string>
+    <string name="result_other_files">%1$d 個其他檔案（%2$s）</string>
     <string name="result_screenshots">%1$d 張截圖（%2$s）</string>
     <string name="result_summary">已成功清除 %1$s，總計釋出 %2$s 空間。</string>
     <string name="architecture_title">架構與排程</string>
@@ -64,20 +69,27 @@
     <string name="automation_off_hint">開啟後自動在背景執行清潔</string>
     <string name="next_execution">下次執行：</string>
     <string name="apk_badge">APK</string>
+    <string name="badge_videos">影片</string>
+    <string name="badge_other_files">其他</string>
     <string name="shots_badge">截圖（超過 %1$d 天）</string>
 
     <string name="sweep_monitor_title">儲存清潔監控</string>
     <string name="apk_downloads_label">APK 下載檔案</string>
+    <string name="folder_files_label">資料夾內檔案</string>
+    <string name="folder_breakdown">APK %1$d · 影片 %2$d · 其他 %3$d</string>
     <string name="expired_shots_label">過期截圖</string>
     <string name="auto_scanned_media_store">透過 MediaStore 自動掃描</string>
     <string name="total_reclaimable">可釋出空間：</string>
     <string name="cleaning">清潔中...</string>
     <string name="sweep_all">全部清潔（%1$s）</string>
     <string name="apks_button">APK（%1$d）</string>
+    <string name="files_button">檔案（%1$d）</string>
     <string name="shots_button">截圖（%1$d）</string>
 
     <string name="detected_apks_title">偵測到的 APK 檔案（%1$d）</string>
+    <string name="detected_files_title">偵測到的資料夾內檔案（%1$d）</string>
     <string name="no_apks_found">下載資料夾中找不到 .apk 檔案</string>
+    <string name="no_files_found">所選資料夾中找不到檔案</string>
     <string name="date_bullet">• %1$s</string>
 
     <string name="storage_access_active">儲存存取權已開啟</string>
@@ -94,6 +106,10 @@
     <string name="active_targets_header">已啟用的清潔目標</string>
     <string name="clean_downloaded_apks">清潔已下載的 APK</string>
     <string name="clean_apk_desc">刪除所選下載資料夾中殘留的 .apk 檔案</string>
+    <string name="clean_videos">清潔影片</string>
+    <string name="clean_videos_desc">刪除所選資料夾中的影片檔案</string>
+    <string name="clean_other_files">清潔其他檔案</string>
+    <string name="clean_other_files_desc">刪除所選資料夾中的所有其他檔案</string>
     <string name="clean_expired_screenshots">清潔過期截圖</string>
     <string name="clean_screenshots_desc">清除超過 %1$d 天的截圖</string>
     <string name="retention_window_label">截圖保留期限：</string>
@@ -134,6 +150,8 @@
     <string name="history_scheduled">排程執行</string>
     <string name="history_manual">手動清潔</string>
     <string name="history_apk">%1$d 個 APK</string>
+    <string name="history_video">%1$d 個影片</string>
+    <string name="history_other">%1$d 個其他</string>
     <string name="history_shot">%1$d 張截圖</string>
     <string name="history_files">%1$d 個檔案</string>
     <string name="history_breakdown">（%1$s）</string>
@@ -141,12 +159,15 @@
     <string name="status_automation_active">WorkManager 自動清潔已啟用</string>
     <string name="status_purged_screenshots">已清除 %1$d 張過期截圖</string>
     <string name="status_cleaned_apks">已清潔 %1$d 個 APK 檔案</string>
-    <string name="status_cleaned_all">已清潔 %1$d 個 APK 與 %2$d 張截圖</string>
+    <string name="status_cleaned_files">已清潔 %1$d 個檔案</string>
+    <string name="status_cleaned_all">已清潔 %1$d 個檔案與 %2$d 張截圖</string>
 
     <string name="notification_channel_name">清潔通知</string>
     <string name="notification_channel_description">背景清潔完成時通知</string>
     <string name="notification_title">自動維護已完成</string>
     <string name="notification_apks">%1$d 個 APK</string>
+    <string name="notification_videos">%1$d 個影片</string>
+    <string name="notification_other_files">%1$d 個其他檔案</string>
     <string name="notification_screenshots">%1$d 張截圖</string>
     <string name="notification_message">已釋出 %1$s • 已移除 %2$s</string>
     <string name="notification_big_text">清潔器已自動清潔你的儲存空間：\n%1$s</string>
@@ -170,6 +191,8 @@
     <string name="countdown_expired">已到期</string>
     <string name="schedule_target_both">APK 與截圖（超過 %1$d 天）</string>
     <string name="schedule_target_apks">僅 APK</string>
+    <string name="schedule_target_videos">影片</string>
+    <string name="schedule_target_other_files">其他檔案</string>
     <string name="schedule_target_screenshots">僅截圖（超過 %1$d 天）</string>
     <string name="schedule_target_none">未選擇任何目標</string>
     <string name="interval_unit_day">天</string>

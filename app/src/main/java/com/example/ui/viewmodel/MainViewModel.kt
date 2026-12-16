@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.R
 import com.example.data.model.ApkFileInfo
 import com.example.data.model.CleanupHistoryItem
+import com.example.data.model.FolderFileCategory
 import com.example.data.model.IntervalUnit
 import com.example.data.model.ScheduleConfig
 import com.example.data.model.ScheduleMode
@@ -46,10 +47,16 @@ data class CombinedCleanResult(
     val apksDeleted: Int,
     val apkBytes: Long,
     val screenshotsDeleted: Int,
-    val screenshotBytes: Long
+    val screenshotBytes: Long,
+    val videosDeleted: Int = 0,
+    val videoBytes: Long = 0L,
+    val otherFilesDeleted: Int = 0,
+    val otherBytes: Long = 0L
 ) {
-    val totalDeleted: Int get() = apksDeleted + screenshotsDeleted
-    val totalBytes: Long get() = apkBytes + screenshotBytes
+    val folderFilesDeleted: Int get() = apksDeleted + videosDeleted + otherFilesDeleted
+    val folderBytes: Long get() = apkBytes + videoBytes + otherBytes
+    val totalDeleted: Int get() = folderFilesDeleted + screenshotsDeleted
+    val totalBytes: Long get() = folderBytes + screenshotBytes
 }
 
 data class UiState(
@@ -59,6 +66,10 @@ data class UiState(
     val history: List<CleanupHistoryItem> = emptyList(),
     val scannedApks: List<ApkFileInfo> = emptyList(),
     val totalApkBytes: Long = 0L,
+    val scannedVideos: List<ApkFileInfo> = emptyList(),
+    val totalVideoBytes: Long = 0L,
+    val scannedOtherFiles: List<ApkFileInfo> = emptyList(),
+    val totalOtherBytes: Long = 0L,
     val folderDisplayName: String = "",
     val scannedScreenshots: List<ScreenshotFileInfo> = emptyList(),
     val expiredScreenshotCount: Int = 0,
@@ -71,7 +82,32 @@ data class UiState(
     val statusMessage: String? = null,
     val selectedTab: AppTab = AppTab.OVERVIEW,
     val screenshotFilter: ScreenshotFilter = ScreenshotFilter.ALL
-)
+) {
+    val scannedFolderFiles: List<ApkFileInfo>
+        get() = scannedApks + scannedVideos + scannedOtherFiles
+
+    val enabledFolderFiles: List<ApkFileInfo>
+        get() = buildList {
+            if (scheduleConfig.cleanApksEnabled) addAll(scannedApks)
+            if (scheduleConfig.cleanVideosEnabled) addAll(scannedVideos)
+            if (scheduleConfig.cleanOtherFilesEnabled) addAll(scannedOtherFiles)
+        }
+
+    val enabledFolderBytes: Long
+        get() = enabledFolderFiles.sumOf { it.sizeBytes }
+}
+
+private data class FolderDeleteBreakdown(
+    val apksDeleted: Int = 0,
+    val apkBytes: Long = 0L,
+    val videosDeleted: Int = 0,
+    val videoBytes: Long = 0L,
+    val otherFilesDeleted: Int = 0,
+    val otherBytes: Long = 0L
+) {
+    val totalDeleted: Int get() = apksDeleted + videosDeleted + otherFilesDeleted
+    val totalBytes: Long get() = apkBytes + videoBytes + otherBytes
+}
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -155,6 +191,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         saveAndReschedule(updated)
     }
 
+    fun updateCleanVideosEnabled(enabled: Boolean) {
+        val updated = _uiState.value.scheduleConfig.copy(cleanVideosEnabled = enabled)
+        saveAndReschedule(updated)
+    }
+
+    fun updateCleanOtherFilesEnabled(enabled: Boolean) {
+        val updated = _uiState.value.scheduleConfig.copy(cleanOtherFilesEnabled = enabled)
+        saveAndReschedule(updated)
+    }
+
     fun updateCleanScreenshotsEnabled(enabled: Boolean) {
         val updated = _uiState.value.scheduleConfig.copy(cleanScreenshotsEnabled = enabled)
         saveAndReschedule(updated)
@@ -215,15 +261,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun scanAllNow() {
         viewModelScope.launch {
             _uiState.update { it.copy(isScanning = true) }
-            val apkResult = apkScanner.scanApkFiles(_uiState.value.customFolderUri)
+            val folderResult = apkScanner.scanApkFiles(_uiState.value.customFolderUri)
             val shotResult = screenshotScanner.scanScreenshots(_uiState.value.scheduleConfig.screenshotMaxAgeDays)
+            val apks = folderResult.files.filter { it.category == FolderFileCategory.APK }
+            val videos = folderResult.files.filter { it.category == FolderFileCategory.VIDEO }
+            val others = folderResult.files.filter { it.category == FolderFileCategory.OTHER }
 
             _uiState.update {
                 it.copy(
                     isScanning = false,
-                    scannedApks = apkResult.files,
-                    totalApkBytes = apkResult.totalBytes,
-                    folderDisplayName = apkResult.folderPath,
+                    scannedApks = apks,
+                    totalApkBytes = apks.sumOf { file -> file.sizeBytes },
+                    scannedVideos = videos,
+                    totalVideoBytes = videos.sumOf { file -> file.sizeBytes },
+                    scannedOtherFiles = others,
+                    totalOtherBytes = others.sumOf { file -> file.sizeBytes },
+                    folderDisplayName = folderResult.folderPath,
                     scannedScreenshots = shotResult.files,
                     expiredScreenshotCount = shotResult.expiredCount,
                     expiredScreenshotBytes = shotResult.expiredBytes,
@@ -235,12 +288,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun scanApks() {
         viewModelScope.launch {
-            val apkResult = apkScanner.scanApkFiles(_uiState.value.customFolderUri)
+            val folderResult = apkScanner.scanApkFiles(_uiState.value.customFolderUri)
+            val apks = folderResult.files.filter { it.category == FolderFileCategory.APK }
+            val videos = folderResult.files.filter { it.category == FolderFileCategory.VIDEO }
+            val others = folderResult.files.filter { it.category == FolderFileCategory.OTHER }
             _uiState.update {
                 it.copy(
-                    scannedApks = apkResult.files,
-                    totalApkBytes = apkResult.totalBytes,
-                    folderDisplayName = apkResult.folderPath
+                    scannedApks = apks,
+                    totalApkBytes = apks.sumOf { file -> file.sizeBytes },
+                    scannedVideos = videos,
+                    totalVideoBytes = videos.sumOf { file -> file.sizeBytes },
+                    scannedOtherFiles = others,
+                    totalOtherBytes = others.sumOf { file -> file.sizeBytes },
+                    folderDisplayName = folderResult.folderPath
                 )
             }
         }
@@ -296,24 +356,44 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun cleanApksOnly() {
-        val apks = _uiState.value.scannedApks
-        if (apks.isEmpty()) return
+    private suspend fun deleteFolderFiles(files: List<ApkFileInfo>): FolderDeleteBreakdown {
+        val apkResult = apkScanner.deleteApkFiles(files.filter { it.category == FolderFileCategory.APK })
+        val videoResult = apkScanner.deleteApkFiles(files.filter { it.category == FolderFileCategory.VIDEO })
+        val otherResult = apkScanner.deleteApkFiles(files.filter { it.category == FolderFileCategory.OTHER })
+        return FolderDeleteBreakdown(
+            apksDeleted = apkResult.deletedCount,
+            apkBytes = apkResult.bytesReclaimed,
+            videosDeleted = videoResult.deletedCount,
+            videoBytes = videoResult.bytesReclaimed,
+            otherFilesDeleted = otherResult.deletedCount,
+            otherBytes = otherResult.bytesReclaimed
+        )
+    }
+
+    fun cleanFolderFilesOnly() {
+        val files = _uiState.value.enabledFolderFiles
+        if (files.isEmpty()) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isCleaning = true) }
-            val deleteResult = apkScanner.deleteApkFiles(apks)
+            val deleted = deleteFolderFiles(files)
 
             prefs.recordCleanupRun(
-                apksDeleted = deleteResult.deletedCount,
+                apksDeleted = deleted.apksDeleted,
+                videosDeleted = deleted.videosDeleted,
+                otherFilesDeleted = deleted.otherFilesDeleted,
                 screenshotsDeleted = 0,
-                bytesReclaimed = deleteResult.bytesReclaimed,
+                bytesReclaimed = deleted.totalBytes,
                 isAutomated = false
             )
 
             val combined = CombinedCleanResult(
-                apksDeleted = deleteResult.deletedCount,
-                apkBytes = deleteResult.bytesReclaimed,
+                apksDeleted = deleted.apksDeleted,
+                apkBytes = deleted.apkBytes,
+                videosDeleted = deleted.videosDeleted,
+                videoBytes = deleted.videoBytes,
+                otherFilesDeleted = deleted.otherFilesDeleted,
+                otherBytes = deleted.otherBytes,
                 screenshotsDeleted = 0,
                 screenshotBytes = 0L
             )
@@ -323,8 +403,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     isCleaning = false,
                     lastCleanResult = combined,
                     statusMessage = context.getString(
-                        R.string.status_cleaned_apks,
-                        deleteResult.deletedCount
+                        R.string.status_cleaned_files,
+                        deleted.totalDeleted
                     )
                 )
             }
@@ -335,13 +415,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun cleanAllPending() {
         viewModelScope.launch {
             _uiState.update { it.copy(isCleaning = true) }
-            var apksCount = 0
-            var apkBytes = 0L
-            if (_uiState.value.scannedApks.isNotEmpty()) {
-                val apkDel = apkScanner.deleteApkFiles(_uiState.value.scannedApks)
-                apksCount = apkDel.deletedCount
-                apkBytes = apkDel.bytesReclaimed
-            }
+            val deleted = deleteFolderFiles(_uiState.value.enabledFolderFiles)
 
             var shotCount = 0
             var shotBytes = 0L
@@ -352,17 +426,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 shotBytes = shotDel.bytesReclaimed
             }
 
-            val totalBytes = apkBytes + shotBytes
             prefs.recordCleanupRun(
-                apksDeleted = apksCount,
+                apksDeleted = deleted.apksDeleted,
+                videosDeleted = deleted.videosDeleted,
+                otherFilesDeleted = deleted.otherFilesDeleted,
                 screenshotsDeleted = shotCount,
-                bytesReclaimed = totalBytes,
+                bytesReclaimed = deleted.totalBytes + shotBytes,
                 isAutomated = false
             )
 
             val combined = CombinedCleanResult(
-                apksDeleted = apksCount,
-                apkBytes = apkBytes,
+                apksDeleted = deleted.apksDeleted,
+                apkBytes = deleted.apkBytes,
+                videosDeleted = deleted.videosDeleted,
+                videoBytes = deleted.videoBytes,
+                otherFilesDeleted = deleted.otherFilesDeleted,
+                otherBytes = deleted.otherBytes,
                 screenshotsDeleted = shotCount,
                 screenshotBytes = shotBytes
             )
@@ -373,7 +452,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     lastCleanResult = combined,
                     statusMessage = context.getString(
                         R.string.status_cleaned_all,
-                        apksCount,
+                        deleted.totalDeleted,
                         shotCount
                     )
                 )
@@ -387,7 +466,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val result = apkScanner.deleteApkFiles(listOf(apk))
             if (result.deletedCount > 0) {
                 prefs.recordCleanupRun(
-                    apksDeleted = 1,
+                    apksDeleted = if (apk.category == FolderFileCategory.APK) 1 else 0,
+                    videosDeleted = if (apk.category == FolderFileCategory.VIDEO) 1 else 0,
+                    otherFilesDeleted = if (apk.category == FolderFileCategory.OTHER) 1 else 0,
                     screenshotsDeleted = 0,
                     bytesReclaimed = result.bytesReclaimed,
                     isAutomated = false

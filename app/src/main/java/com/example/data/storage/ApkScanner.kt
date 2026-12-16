@@ -7,6 +7,7 @@ import android.os.Environment
 import androidx.documentfile.provider.DocumentFile
 import com.example.R
 import com.example.data.model.ApkFileInfo
+import com.example.data.model.FileCategoryClassifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -67,7 +68,7 @@ class ApkScanner(private val context: Context) {
     private fun scanDirectFileDirectory(directory: File, output: MutableList<ApkFileInfo>) {
         val files = directory.listFiles() ?: return
         for (file in files) {
-            if (file.isFile && file.name.endsWith(".apk", ignoreCase = true)) {
+            if (file.isFile) {
                 output.add(
                     ApkFileInfo(
                         name = file.name,
@@ -75,7 +76,8 @@ class ApkScanner(private val context: Context) {
                         uri = null,
                         sizeBytes = file.length(),
                         lastModified = file.lastModified(),
-                        isDocumentFile = false
+                        isDocumentFile = false,
+                        category = FileCategoryClassifier.classify(file.name)
                     )
                 )
             }
@@ -86,7 +88,7 @@ class ApkScanner(private val context: Context) {
         val files = folder.listFiles()
         for (doc in files) {
             val name = doc.name ?: continue
-            if (doc.isFile && name.endsWith(".apk", ignoreCase = true)) {
+            if (doc.isFile) {
                 output.add(
                     ApkFileInfo(
                         name = name,
@@ -94,7 +96,8 @@ class ApkScanner(private val context: Context) {
                         uri = doc.uri,
                         sizeBytes = doc.length(),
                         lastModified = doc.lastModified(),
-                        isDocumentFile = true
+                        isDocumentFile = true,
+                        category = FileCategoryClassifier.classify(name)
                     )
                 )
             }

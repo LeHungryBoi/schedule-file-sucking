@@ -66,6 +66,8 @@ fun ScheduleConfigCard(
     onUpdateTargetTime: (Int, Int) -> Unit,
     onUpdateDayOfWeek: (Int) -> Unit,
     onUpdateCleanApks: (Boolean) -> Unit,
+    onUpdateCleanVideos: (Boolean) -> Unit,
+    onUpdateCleanOtherFiles: (Boolean) -> Unit,
     onUpdateCleanScreenshots: (Boolean) -> Unit,
     onUpdateScreenshotRetentionDays: (Int) -> Unit,
     onUpdateConstraints: (Boolean, Boolean) -> Unit,
@@ -168,7 +170,69 @@ fun ScheduleConfigCard(
                         )
                     }
 
-                    // Target 2: Screenshots Cleaner
+                    // Target 2: Video Sweeper
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.clean_videos),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                )
+                            )
+                            Text(
+                                text = stringResource(R.string.clean_videos_desc),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = config.cleanVideosEnabled,
+                            onCheckedChange = onUpdateCleanVideos,
+                            modifier = Modifier.testTag("clean_videos_toggle"),
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MaterialTheme.colorScheme.primary,
+                                checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
+                            )
+                        )
+                    }
+
+                    // Target 3: Other Files Sweeper
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.clean_other_files),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                )
+                            )
+                            Text(
+                                text = stringResource(R.string.clean_other_files_desc),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = config.cleanOtherFilesEnabled,
+                            onCheckedChange = onUpdateCleanOtherFiles,
+                            modifier = Modifier.testTag("clean_other_files_toggle"),
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MaterialTheme.colorScheme.primary,
+                                checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
+                            )
+                        )
+                    }
+
+                    // Target 4: Screenshots Cleaner
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,

@@ -254,6 +254,12 @@ fun HistoryCard(
                                             if (item.apksDeleted > 0) {
                                                 add(stringResource(R.string.history_apk, item.apksDeleted))
                                             }
+                                            if (item.videosDeleted > 0) {
+                                                add(stringResource(R.string.history_video, item.videosDeleted))
+                                            }
+                                            if (item.otherFilesDeleted > 0) {
+                                                add(stringResource(R.string.history_other, item.otherFilesDeleted))
+                                            }
                                             if (item.screenshotsDeleted > 0) {
                                                 add(stringResource(R.string.history_shot, item.screenshotsDeleted))
                                             }

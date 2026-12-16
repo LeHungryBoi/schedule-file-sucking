@@ -21,7 +21,9 @@ import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -46,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.ApkFileInfo
+import com.example.data.model.FolderFileCategory
 import com.example.util.FormatUtils
 
 @Composable
@@ -89,7 +92,7 @@ fun ApkFileListCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = stringResource(R.string.detected_apks_title, files.size),
+                        text = stringResource(R.string.detected_files_title, files.size),
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
@@ -134,7 +137,7 @@ fun ApkFileListCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.no_apks_found),
+                            text = stringResource(R.string.no_files_found),
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -170,7 +173,11 @@ fun ApkFileListCard(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Android,
+                                            imageVector = when (apk.category) {
+                                                FolderFileCategory.APK -> Icons.Default.Android
+                                                FolderFileCategory.VIDEO -> Icons.Default.Movie
+                                                FolderFileCategory.OTHER -> Icons.Default.InsertDriveFile
+                                            },
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(16.dp)
@@ -218,7 +225,7 @@ fun ApkFileListCard(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
-                                        contentDescription = stringResource(R.string.delete_this_apk),
+                                        contentDescription = stringResource(R.string.delete_this_file),
                                         tint = MaterialTheme.colorScheme.error,
                                         modifier = Modifier.size(14.dp)
                                     )

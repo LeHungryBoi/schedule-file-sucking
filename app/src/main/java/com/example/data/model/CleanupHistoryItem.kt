@@ -7,5 +7,7 @@ data class CleanupHistoryItem(
     val bytesReclaimed: Long,
     val isAutomated: Boolean,
     val apksDeleted: Int = 0,
+    val videosDeleted: Int = 0,
+    val otherFilesDeleted: Int = 0,
     val screenshotsDeleted: Int = 0
 )
