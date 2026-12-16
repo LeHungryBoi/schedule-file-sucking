@@ -67,7 +67,7 @@ fun Modifier.skeuoRaised(
         lerp(tint, Color.Black, if (dark) 0.30f else 0.12f)
     }
     val rim = accent?.copy(alpha = 0.95f)
-        ?: if (dark) Color(0xFF030712).copy(alpha = 0.85f) else Color(0xFF8C9CB0).copy(alpha = 0.95f)
+        ?: if (dark) Color(0xFF141218).copy(alpha = 0.85f) else Color(0xFF9E97A6).copy(alpha = 0.95f)
     val highlight = Color.White.copy(alpha = if (pressed) 0.25f else if (dark) 0.30f else 0.80f)
     val shadowEdge = Color.Black.copy(alpha = if (pressed) 0.40f else 0.24f)
 
@@ -151,7 +151,7 @@ fun Modifier.skeuoInset(
     val topColor = lerp(fill, Color.Black, if (dark) 0.35f else 0.14f)
     val bottomColor = lerp(fill, Color.White, if (dark) 0.06f else 0.45f)
     val rim = accent?.copy(alpha = 0.85f)
-        ?: if (dark) Color(0xFF040A18).copy(alpha = 0.9f) else Color(0xFF8FA0B5).copy(alpha = 0.95f)
+        ?: if (dark) Color(0xFF0F0D13).copy(alpha = 0.9f) else Color(0xFF9A93A4).copy(alpha = 0.95f)
     val innerShadow = Color.Black.copy(alpha = if (dark) 0.55f else 0.30f)
     val innerLight = Color.White.copy(alpha = if (dark) 0.16f else 0.70f)
 
@@ -199,9 +199,9 @@ fun Modifier.skeuoInset(
 @Composable
 fun skeuoBackgroundBrush(): Brush {
     return if (isSystemInDarkTheme()) {
-        Brush.verticalGradient(listOf(Color(0xFF101B38), Color(0xFF070D1F)))
+        Brush.verticalGradient(listOf(Color(0xFF25232A), Color(0xFF141218)))
     } else {
-        Brush.verticalGradient(listOf(Color(0xFFEAF0F8), Color(0xFFCBD7E6)))
+        Brush.verticalGradient(listOf(Color(0xFFFDF8FF), Color(0xFFE7E0EC)))
     }
 }
 
@@ -215,7 +215,7 @@ fun SkeuoDivider(modifier: Modifier = Modifier) {
             .drawBehind {
                 val line = 1.dp.toPx()
                 drawRect(
-                    color = if (dark) Color.Black.copy(alpha = 0.55f) else Color(0xFF93A3B8).copy(alpha = 0.55f),
+                    color = if (dark) Color.Black.copy(alpha = 0.55f) else Color(0xFF9A93A4).copy(alpha = 0.55f),
                     topLeft = Offset(0f, 0f),
                     size = Size(size.width, line)
                 )
@@ -266,7 +266,7 @@ fun SkeuoSwitch(
                 .size(22.dp)
                 .skeuoRaised(
                     cornerRadius = 11.dp,
-                    tint = if (checked) Color(0xFFF8FBFF) else Color(0xFFE7EDF5),
+                    tint = if (checked) Color(0xFFFFFBFE) else Color(0xFFECE6F0),
                     elevation = 3.dp
                 )
         )
