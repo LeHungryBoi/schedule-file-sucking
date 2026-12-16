@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,6 +42,7 @@ import com.example.R
 import com.example.data.model.ApkFileInfo
 import com.example.data.model.FolderFileCategory
 import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.SkeuoHairline
 import com.example.ui.theme.SkeuoIconButton
 import com.example.ui.theme.skeuoInset
 import com.example.ui.theme.skeuoRaised
@@ -185,11 +187,14 @@ fun ApkFileListCard(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = apk.name,
-                                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium, fontSize = 11.sp),
+                                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.sp),
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                        Spacer(modifier = Modifier.height(3.dp))
+                                        SkeuoHairline()
+                                        Spacer(modifier = Modifier.height(3.dp))
                                         Row {
                                             Text(
                                                 text = FormatUtils.formatBytes(context, apk.sizeBytes),

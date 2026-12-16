@@ -39,6 +39,7 @@ import com.example.R
 import com.example.data.model.CleanupHistoryItem
 import com.example.data.preferences.StatsData
 import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.SkeuoHairline
 import com.example.ui.theme.skeuoInset
 import com.example.ui.theme.skeuoRaised
 import com.example.util.FormatUtils
@@ -130,6 +131,7 @@ fun HistoryCard(
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "${stats.totalApksDeleted}",
                             style = MaterialTheme.typography.titleSmall.copy(
@@ -154,6 +156,7 @@ fun HistoryCard(
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.secondary
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "${stats.totalScreenshotsDeleted}",
                             style = MaterialTheme.typography.titleSmall.copy(
@@ -178,6 +181,7 @@ fun HistoryCard(
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = FormatUtils.formatBytes(context, stats.totalBytesReclaimed),
                             style = MaterialTheme.typography.titleSmall.copy(
@@ -239,7 +243,11 @@ fun HistoryCard(
                                 Spacer(modifier = Modifier.width(8.dp))
 
                                 Column {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
                                         Text(
                                             text = stringResource(
                                                 if (item.isAutomated) R.string.history_scheduled
@@ -248,37 +256,41 @@ fun HistoryCard(
                                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        val breakdown = buildList {
-                                            if (item.apksDeleted > 0) {
-                                                add(stringResource(R.string.history_apk, item.apksDeleted))
-                                            }
-                                            if (item.videosDeleted > 0) {
-                                                add(stringResource(R.string.history_video, item.videosDeleted))
-                                            }
-                                            if (item.otherFilesDeleted > 0) {
-                                                add(stringResource(R.string.history_other, item.otherFilesDeleted))
-                                            }
-                                            if (item.screenshotsDeleted > 0) {
-                                                add(stringResource(R.string.history_shot, item.screenshotsDeleted))
-                                            }
-                                            if (isEmpty() && item.filesDeleted > 0) {
-                                                add(stringResource(R.string.history_files, item.filesDeleted))
-                                            }
-                                        }.joinToString(stringResource(R.string.breakdown_connector))
-
-                                        if (breakdown.isNotEmpty()) {
-                                            Text(
-                                                text = stringResource(R.string.history_breakdown, breakdown),
-                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
+                                        Text(
+                                            text = FormatUtils.formatDate(context, item.timestamp),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
-                                    Text(
-                                        text = FormatUtils.formatDate(context, item.timestamp),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+
+                                    val breakdown = buildList {
+                                        if (item.apksDeleted > 0) {
+                                            add(stringResource(R.string.history_apk, item.apksDeleted))
+                                        }
+                                        if (item.videosDeleted > 0) {
+                                            add(stringResource(R.string.history_video, item.videosDeleted))
+                                        }
+                                        if (item.otherFilesDeleted > 0) {
+                                            add(stringResource(R.string.history_other, item.otherFilesDeleted))
+                                        }
+                                        if (item.screenshotsDeleted > 0) {
+                                            add(stringResource(R.string.history_shot, item.screenshotsDeleted))
+                                        }
+                                        if (isEmpty() && item.filesDeleted > 0) {
+                                            add(stringResource(R.string.history_files, item.filesDeleted))
+                                        }
+                                    }.joinToString(stringResource(R.string.breakdown_connector))
+
+                                    if (breakdown.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(3.dp))
+                                        SkeuoHairline()
+                                        Spacer(modifier = Modifier.height(3.dp))
+                                        Text(
+                                            text = stringResource(R.string.history_breakdown, breakdown),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
 

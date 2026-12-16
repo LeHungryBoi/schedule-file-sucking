@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.SkeuoButton
 import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.SkeuoHairline
 import com.example.ui.theme.SkeuoIconButton
 import com.example.ui.theme.SkeuoOutlineButton
 import com.example.ui.theme.skeuoInset
@@ -161,7 +162,7 @@ fun QuickCleanCard(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = "$folderFileCount",
@@ -181,12 +182,19 @@ fun QuickCleanCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        SkeuoHairline()
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = folderName,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = stringResource(
                                 R.string.folder_breakdown,
@@ -237,7 +245,7 @@ fun QuickCleanCard(
                                 color = if (errorActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
                             )
                         }
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = "$expiredScreenshotCount",
@@ -258,6 +266,9 @@ fun QuickCleanCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        SkeuoHairline()
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = stringResource(R.string.auto_scanned_media_store),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),

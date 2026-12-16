@@ -57,6 +57,7 @@ import com.example.data.model.ScheduleConfig
 import com.example.data.model.ScheduleMode
 import com.example.ui.theme.SkeuoCheckbox
 import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.SkeuoHairline
 import com.example.ui.theme.SkeuoIconButton
 import com.example.ui.theme.SkeuoSwitch
 import com.example.ui.theme.skeuoInset
@@ -152,10 +153,11 @@ fun ScheduleConfigCard(
                             Text(
                                 text = stringResource(R.string.clean_downloaded_apks),
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontWeight = FontWeight.Medium,
+                                    fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp
                                 )
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = stringResource(R.string.clean_apk_desc),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
@@ -170,6 +172,8 @@ fun ScheduleConfigCard(
                         )
                     }
 
+                    SkeuoHairline()
+
                     // Target 2: Video Sweeper
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -180,10 +184,11 @@ fun ScheduleConfigCard(
                             Text(
                                 text = stringResource(R.string.clean_videos),
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontWeight = FontWeight.Medium,
+                                    fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp
                                 )
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = stringResource(R.string.clean_videos_desc),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
@@ -198,6 +203,8 @@ fun ScheduleConfigCard(
                         )
                     }
 
+                    SkeuoHairline()
+
                     // Target 3: Other Files Sweeper
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -208,10 +215,11 @@ fun ScheduleConfigCard(
                             Text(
                                 text = stringResource(R.string.clean_other_files),
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontWeight = FontWeight.Medium,
+                                    fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp
                                 )
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = stringResource(R.string.clean_other_files_desc),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
@@ -226,6 +234,8 @@ fun ScheduleConfigCard(
                         )
                     }
 
+                    SkeuoHairline()
+
                     // Target 4: Screenshots Cleaner
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -236,10 +246,11 @@ fun ScheduleConfigCard(
                             Text(
                                 text = stringResource(R.string.clean_expired_screenshots),
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontWeight = FontWeight.Medium,
+                                    fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp
                                 )
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = stringResource(
                                     R.string.clean_screenshots_desc,
@@ -431,6 +442,8 @@ fun ScheduleConfigCard(
                             }
                         }
                     }
+
+                    SkeuoHairline()
 
                     // Hour & Minute Stepper
                     Row(

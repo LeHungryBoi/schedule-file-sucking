@@ -54,6 +54,7 @@ import com.example.R
 import com.example.data.model.ScreenshotFileInfo
 import com.example.ui.theme.SkeuoButton
 import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.SkeuoHairline
 import com.example.ui.theme.SkeuoIconButton
 import com.example.ui.theme.skeuoInset
 import com.example.ui.theme.skeuoRaised
@@ -161,6 +162,7 @@ fun ScreenshotLeaderboardCard(
                         ),
                         color = MaterialTheme.colorScheme.primary
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = if (retentionDays == 1) {
                             stringResource(R.string.retention_24h)
@@ -244,6 +246,7 @@ fun ScreenshotLeaderboardCard(
                             ),
                             color = if (expiredCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = "$expiredCount",
@@ -283,6 +286,7 @@ fun ScreenshotLeaderboardCard(
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(
                                 text = "${files.size}",
@@ -544,7 +548,9 @@ fun ScreenshotLeaderboardRow(
                 )
             }
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(3.dp))
+            SkeuoHairline()
+            Spacer(modifier = Modifier.height(3.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

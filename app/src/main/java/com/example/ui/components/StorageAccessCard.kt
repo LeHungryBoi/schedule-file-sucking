@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.SkeuoButton
 import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.SkeuoHairline
 import com.example.ui.theme.SkeuoOutlineButton
 import com.example.ui.theme.skeuoRaised
 
@@ -125,6 +126,7 @@ fun StorageAccessCard(
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = stringResource(R.string.download_target, folderDisplayName),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
@@ -178,12 +180,13 @@ fun StorageAccessCard(
                     }
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = stringResource(R.string.all_files_hint),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    SkeuoHairline()
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                         SkeuoButton(

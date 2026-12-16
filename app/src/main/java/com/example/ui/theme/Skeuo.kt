@@ -196,6 +196,57 @@ fun Modifier.skeuoInset(
         }
 }
 
+/**
+ * Top bar surface: vertical gradient with a bottom shadow lip only.
+ * Deliberately draws no perimeter rim so phone display corners never clip an outline.
+ */
+@Composable
+fun Modifier.skeuoTopBar(): Modifier {
+    val dark = isSystemInDarkTheme()
+    val surface = MaterialTheme.colorScheme.surface
+    val topColor = if (dark) lerp(surface, Color.White, 0.07f) else lerp(surface, Color.White, 0.55f)
+    val bottomColor = if (dark) {
+        lerp(surface, Color.Black, 0.22f)
+    } else {
+        lerp(surface, MaterialTheme.colorScheme.surfaceVariant, 0.55f)
+    }
+    val shadowLine = if (dark) Color.Black.copy(alpha = 0.55f) else Color(0xFF8B8494).copy(alpha = 0.55f)
+    val highlightLine = Color.White.copy(alpha = if (dark) 0.08f else 0.75f)
+
+    return this.drawBehind {
+        drawRect(brush = Brush.verticalGradient(listOf(topColor, bottomColor)))
+        val line = 1.dp.toPx()
+        drawRect(
+            color = shadowLine,
+            topLeft = Offset(0f, size.height - line * 2f),
+            size = Size(size.width, line)
+        )
+        drawRect(
+            color = highlightLine,
+            topLeft = Offset(0f, size.height - line),
+            size = Size(size.width, line)
+        )
+    }
+}
+
+/**
+ * Subtle 1.dp hairline used to separate stacked text rows inside a card or recessed panel.
+ */
+@Composable
+fun SkeuoHairline(modifier: Modifier = Modifier) {
+    val dark = isSystemInDarkTheme()
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .drawBehind {
+                drawRect(
+                    color = if (dark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.10f)
+                )
+            }
+    )
+}
+
 @Composable
 fun skeuoBackgroundBrush(): Brush {
     return if (isSystemInDarkTheme()) {

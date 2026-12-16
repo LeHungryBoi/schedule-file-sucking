@@ -133,6 +133,7 @@ fun HeroAutomationCard(
                             }
                         }
 
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = if (isEnabled) {
                                 FormatUtils.formatScheduleSummary(context, config)
