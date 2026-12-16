@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +40,7 @@ import com.example.ui.theme.skeuoInset
 import com.example.ui.theme.skeuoRaised
 import com.example.util.FormatUtils
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HeroAutomationCard(
     config: ScheduleConfig,
@@ -158,14 +161,13 @@ fun HeroAutomationCard(
             AnimatedVisibility(visible = isEnabled) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SkeuoDivider()
-                    // Next execution & cleaners strip
-                    Row(
+                    // Next execution & active targets (stacked so long badge sets wrap cleanly)
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 8.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = 9.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -191,11 +193,15 @@ fun HeroAutomationCard(
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace
                                 ),
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1
                             )
                         }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             if (config.cleanApksEnabled) {
                                 TargetBadge(stringResource(R.string.apk_badge), MaterialTheme.colorScheme.primary)
                             }

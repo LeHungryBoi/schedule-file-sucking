@@ -592,13 +592,12 @@ fun ScheduleConfigCard(
             // Interval or Day of Week Settings
             if (config.mode == ScheduleMode.INTERVAL) {
                 // Interval Days Selector
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 9.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 9.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.repeat_interval),
@@ -606,35 +605,37 @@ fun ScheduleConfigCard(
                     )
 
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         listOf(1, 2, 3, 7, 14, 30).forEach { preset ->
                             val isCurrent = config.intervalValue == preset
                             Box(
                                 modifier = Modifier
+                                    .weight(1f)
                                     .then(
                                         if (isCurrent) {
                                             Modifier.skeuoRaised(
-                                                cornerRadius = 5.dp,
+                                                cornerRadius = 6.dp,
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
                                                 elevation = 2.dp
                                             )
                                         } else {
                                             Modifier.skeuoInset(
-                                                cornerRadius = 5.dp,
+                                                cornerRadius = 6.dp,
                                                 fill = MaterialTheme.colorScheme.surface
                                             )
                                         }
                                     )
                                     .clickable { onUpdateInterval(preset, IntervalUnit.DAYS) }
-                                    .padding(horizontal = 7.dp, vertical = 4.dp)
+                                    .padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = stringResource(R.string.days_short, preset),
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                                         color = if (isCurrent) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                     )
@@ -646,9 +647,7 @@ fun ScheduleConfigCard(
             } else {
                 // Day of Week
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     val days = listOf(
@@ -664,23 +663,25 @@ fun ScheduleConfigCard(
                         val isSelected = config.dayOfWeek == dayInt
                         Box(
                             modifier = Modifier
+                                .weight(1f)
                                 .then(
                                     if (isSelected) {
                                         Modifier.skeuoRaised(
-                                            cornerRadius = 5.dp,
+                                            cornerRadius = 6.dp,
                                             tint = MaterialTheme.colorScheme.primary,
                                             accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
                                             elevation = 2.dp
                                         )
                                     } else {
                                         Modifier.skeuoInset(
-                                            cornerRadius = 5.dp,
+                                            cornerRadius = 6.dp,
                                             fill = MaterialTheme.colorScheme.surfaceVariant
                                         )
                                     }
                                 )
                                 .clickable { onUpdateDayOfWeek(dayInt) }
-                                .padding(horizontal = 9.dp, vertical = 6.dp)
+                                .padding(vertical = 7.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = FormatUtils.getDayOfWeekName(context, dayInt, short = true),
@@ -688,64 +689,76 @@ fun ScheduleConfigCard(
                                     fontSize = 10.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                     color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                                )
+                                ),
+                                maxLines = 1
                             )
                         }
                     }
                 }
             }
 
-            // 4. System Constraints Strip
-            Row(
+            // 4. System Constraints & Notification
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(horizontal = 9.dp, vertical = 7.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 // Battery not low
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     SkeuoCheckbox(
                         checked = config.requireBatteryNotLow,
                         onCheckedChange = { onUpdateConstraints(it, config.requireCharging) },
-                        modifier = Modifier.size(24.dp).testTag("battery_not_low_checkbox"),
+                        modifier = Modifier.size(22.dp).testTag("battery_not_low_checkbox"),
                         accent = MaterialTheme.colorScheme.secondary
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.skip_battery_low),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
                     )
                 }
 
+                SkeuoHairline()
+
                 // Charging only
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     SkeuoCheckbox(
                         checked = config.requireCharging,
                         onCheckedChange = { onUpdateConstraints(config.requireBatteryNotLow, it) },
-                        modifier = Modifier.size(24.dp).testTag("require_charging_checkbox"),
+                        modifier = Modifier.size(22.dp).testTag("require_charging_checkbox"),
                         accent = MaterialTheme.colorScheme.secondary
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.only_charging),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
                     )
                 }
 
+                SkeuoHairline()
+
                 // Notify
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     SkeuoCheckbox(
                         checked = config.notifyOnCleanup,
                         onCheckedChange = onUpdateNotification,
-                        modifier = Modifier.size(24.dp).testTag("notify_cleanup_checkbox"),
+                        modifier = Modifier.size(22.dp).testTag("notify_cleanup_checkbox"),
                         accent = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.alert_on_purge),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
                     )
                 }
             }

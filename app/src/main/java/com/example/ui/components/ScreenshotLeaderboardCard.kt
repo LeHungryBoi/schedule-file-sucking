@@ -143,60 +143,60 @@ fun ScreenshotLeaderboardCard(
 
             SkeuoDivider()
 
-            // Retention Rule Chip Selector (recessed panel)
-            Row(
+            // Retention Rule Selector (recessed panel)
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(horizontal = 9.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .skeuoInset(cornerRadius = 10.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 9.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Column {
-                    Text(
-                        text = stringResource(R.string.retention_threshold_header),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp
-                        ),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = if (retentionDays == 1) {
-                            stringResource(R.string.retention_24h)
-                        } else {
-                            stringResource(R.string.retention_days, retentionDays)
-                        },
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.retention_threshold_header),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp
+                    ),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = if (retentionDays == 1) {
+                        stringResource(R.string.retention_24h)
+                    } else {
+                        stringResource(R.string.retention_days, retentionDays)
+                    },
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     val presets = listOf(1, 3, 7, 14, 30)
                     presets.forEach { days ->
                         val isSelected = retentionDays == days
                         Box(
                             modifier = Modifier
+                                .weight(1f)
                                 .then(
                                     if (isSelected) {
                                         Modifier.skeuoRaised(
-                                            cornerRadius = 5.dp,
+                                            cornerRadius = 6.dp,
                                             tint = MaterialTheme.colorScheme.primary,
                                             accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
                                             elevation = 2.dp
                                         )
                                     } else {
                                         Modifier.skeuoInset(
-                                            cornerRadius = 5.dp,
+                                            cornerRadius = 6.dp,
                                             fill = MaterialTheme.colorScheme.surface
                                         )
                                     }
                                 )
                                 .clickable { onRetentionChange(days) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp),
+                                .padding(vertical = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -518,7 +518,10 @@ fun ScreenshotLeaderboardRow(
         Spacer(modifier = Modifier.width(8.dp))
 
         // File Details
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -528,7 +531,7 @@ fun ScreenshotLeaderboardRow(
                     text = item.name,
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -547,10 +550,6 @@ fun ScreenshotLeaderboardRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-
-            Spacer(modifier = Modifier.height(4.dp))
-            SkeuoHairline(modifier = Modifier.padding(end = 6.dp))
-            Spacer(modifier = Modifier.height(4.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

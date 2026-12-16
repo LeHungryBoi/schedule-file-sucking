@@ -38,6 +38,7 @@
     <string name="app_subtitle">Downloads &amp; Expired Screenshots Purger</string>
     <string name="tab_overview">Overview</string>
     <string name="tab_leaderboard">Leaderboard</string>
+    <string name="tab_files">Files</string>
     <string name="tab_rules">Rules</string>
     <string name="tab_logs">Logs</string>
     <string name="confirm_delete_apks_title">Delete APK Installers?</string>
@@ -76,6 +77,7 @@
     <string name="sweep_monitor_title">Storage Sweep Monitor</string>
     <string name="apk_downloads_label">APK DOWNLOADS</string>
     <string name="folder_files_label">FOLDER FILES</string>
+    <string name="total_size_label">TOTAL SIZE</string>
     <string name="folder_breakdown">APK %1$d · Video %2$d · Other %3$d</string>
     <string name="expired_shots_label">EXPIRED SHOTS</string>
     <string name="auto_scanned_media_store">Auto-scanned via MediaStore</string>

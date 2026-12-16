@@ -38,6 +38,7 @@
     <string name="app_subtitle">清理下載目錄與過期截圖</string>
     <string name="tab_overview">總覽</string>
     <string name="tab_leaderboard">排行榜</string>
+    <string name="tab_files">檔案</string>
     <string name="tab_rules">規則</string>
     <string name="tab_logs">日誌</string>
     <string name="confirm_delete_apks_title">刪除 APK 安裝檔？</string>
@@ -76,6 +77,7 @@
     <string name="sweep_monitor_title">儲存清潔監控</string>
     <string name="apk_downloads_label">APK 下載檔案</string>
     <string name="folder_files_label">資料夾內檔案</string>
+    <string name="total_size_label">總大小</string>
     <string name="folder_breakdown">APK %1$d · 影片 %2$d · 其他 %3$d</string>
     <string name="expired_shots_label">過期截圖</string>
     <string name="auto_scanned_media_store">透過 MediaStore 自動掃描</string>

@@ -122,22 +122,22 @@ fun HistoryCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 6.dp, vertical = 7.dp)
+                        .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
                 ) {
                     Column {
                         Text(
                             text = stringResource(R.string.apks_purged_label),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = "${stats.totalApksDeleted}",
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 14.sp
+                                fontSize = 16.sp
                             )
                         )
                     }
@@ -147,22 +147,22 @@ fun HistoryCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 6.dp, vertical = 7.dp)
+                        .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
                 ) {
                     Column {
                         Text(
                             text = stringResource(R.string.shots_purged_label),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.secondary
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = "${stats.totalScreenshotsDeleted}",
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 14.sp
+                                fontSize = 16.sp
                             )
                         )
                     }
@@ -172,22 +172,22 @@ fun HistoryCard(
                 Box(
                     modifier = Modifier
                         .weight(1.2f)
-                        .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 6.dp, vertical = 7.dp)
+                        .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
                 ) {
                     Column {
                         Text(
                             text = stringResource(R.string.space_reclaimed_label),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = FormatUtils.formatBytes(context, stats.totalBytesReclaimed),
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 14.sp
+                                fontSize = 16.sp
                             ),
                             color = MaterialTheme.colorScheme.secondary
                         )
@@ -282,8 +282,6 @@ fun HistoryCard(
                                     }.joinToString(stringResource(R.string.breakdown_connector))
 
                                     if (breakdown.isNotEmpty()) {
-                                        Spacer(modifier = Modifier.height(3.dp))
-                                        SkeuoHairline()
                                         Spacer(modifier = Modifier.height(3.dp))
                                         Text(
                                             text = stringResource(R.string.history_breakdown, breakdown),

@@ -42,7 +42,6 @@ import com.example.R
 import com.example.data.model.ApkFileInfo
 import com.example.data.model.FolderFileCategory
 import com.example.ui.theme.SkeuoDivider
-import com.example.ui.theme.SkeuoHairline
 import com.example.ui.theme.SkeuoIconButton
 import com.example.ui.theme.skeuoInset
 import com.example.ui.theme.skeuoRaised
@@ -52,10 +51,15 @@ import com.example.util.FormatUtils
 fun ApkFileListCard(
     files: List<ApkFileInfo>,
     onDeleteSingle: (ApkFileInfo) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    folderName: String = ""
 ) {
     var isExpanded by remember { mutableStateOf(true) }
     val context = LocalContext.current
+    val apkCount = files.count { it.category == FolderFileCategory.APK }
+    val videoCount = files.count { it.category == FolderFileCategory.VIDEO }
+    val otherCount = files.count { it.category == FolderFileCategory.OTHER }
+    val totalBytes = files.sumOf { it.sizeBytes }
 
     Box(
         modifier = modifier
@@ -67,7 +71,7 @@ fun ApkFileListCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -77,7 +81,7 @@ fun ApkFileListCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(30.dp)
                             .skeuoRaised(cornerRadius = 8.dp, tint = MaterialTheme.colorScheme.primaryContainer, elevation = 2.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -102,7 +106,7 @@ fun ApkFileListCard(
                 if (files.isNotEmpty()) {
                     SkeuoIconButton(
                         onClick = { isExpanded = !isExpanded },
-                        modifier = Modifier.size(30.dp),
+                        modifier = Modifier.size(32.dp),
                         cornerRadius = 8.dp
                     ) {
                         Icon(
@@ -123,8 +127,8 @@ fun ApkFileListCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(14.dp),
+                        .skeuoInset(cornerRadius = 10.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(16.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -143,90 +147,150 @@ fun ApkFileListCard(
                     }
                 }
             } else {
+                // Folder summary strip: total size, folder target and category breakdown
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .skeuoInset(cornerRadius = 10.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.total_size_label),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.4.sp
+                            ),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = FormatUtils.formatBytes(context, totalBytes),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 16.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        if (folderName.isNotEmpty()) {
+                            Text(
+                                text = folderName,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Text(
+                            text = stringResource(
+                                R.string.folder_breakdown,
+                                apkCount,
+                                videoCount,
+                                otherCount
+                            ),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.sp,
+                                fontFamily = FontFamily.Monospace
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                }
+
                 AnimatedVisibility(visible = isExpanded) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         files.forEachIndexed { index, apk ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .skeuoRaised(cornerRadius = 9.dp, elevation = 2.dp)
-                                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                    .skeuoRaised(cornerRadius = 10.dp, elevation = 2.dp)
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .skeuoInset(
+                                            cornerRadius = 7.dp,
+                                            fill = MaterialTheme.colorScheme.primaryContainer
+                                        ),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(30.dp)
-                                            .skeuoInset(
-                                                cornerRadius = 6.dp,
-                                                fill = MaterialTheme.colorScheme.primaryContainer
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = when (apk.category) {
-                                                FolderFileCategory.APK -> Icons.Default.Android
-                                                FolderFileCategory.VIDEO -> Icons.Default.Movie
-                                                FolderFileCategory.OTHER -> Icons.AutoMirrored.Filled.InsertDriveFile
-                                            },
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = when (apk.category) {
+                                            FolderFileCategory.APK -> Icons.Default.Android
+                                            FolderFileCategory.VIDEO -> Icons.Default.Movie
+                                            FolderFileCategory.OTHER -> Icons.AutoMirrored.Filled.InsertDriveFile
+                                        },
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
 
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(9.dp))
 
-                                    Column(modifier = Modifier.weight(1f)) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = apk.name,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = apk.name,
-                                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.sp),
-                                            color = MaterialTheme.colorScheme.onSurface,
+                                            text = FormatUtils.formatBytes(context, apk.sizeBytes),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = FontFamily.Monospace,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.sp
+                                            ),
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = stringResource(
+                                                R.string.date_bullet,
+                                                FormatUtils.formatDate(context, apk.lastModified)
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        SkeuoHairline(modifier = Modifier.padding(end = 6.dp))
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Row {
-                                            Text(
-                                                text = FormatUtils.formatBytes(context, apk.sizeBytes),
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontFamily = FontFamily.Monospace,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 10.sp
-                                                ),
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = stringResource(
-                                                    R.string.date_bullet,
-                                                    FormatUtils.formatDate(context, apk.lastModified)
-                                                ),
-                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
 
                                 SkeuoIconButton(
                                     onClick = { onDeleteSingle(apk) },
                                     modifier = Modifier
-                                        .size(28.dp)
+                                        .size(30.dp)
                                         .testTag("delete_single_apk_${index}"),
                                     tint = MaterialTheme.colorScheme.errorContainer,
-                                    cornerRadius = 7.dp
+                                    cornerRadius = 8.dp
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,

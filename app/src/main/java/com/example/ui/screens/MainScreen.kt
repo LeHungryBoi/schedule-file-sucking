@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,26 +29,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,15 +60,15 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -135,7 +135,7 @@ fun MainScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            CenterAlignedTopAppBar(
+            TopAppBar(
                 modifier = Modifier.skeuoTopBar(),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -143,25 +143,27 @@ fun MainScreen(
                             painter = painterResource(id = R.drawable.ic_apk_cleaner_1793936298908),
                             contentDescription = stringResource(R.string.app_icon),
                             modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(7.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(7.dp))
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = stringResource(R.string.app_name),
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp
-                                    )
+                                        fontSize = 17.sp
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                // Power User Status Dot
+                                // Automation status indicator
                                 Box(
                                     modifier = Modifier
-                                        .size(7.dp)
+                                        .size(8.dp)
                                         .clip(CircleShape)
                                         .background(
                                             if (uiState.scheduleConfig.isEnabled) MaterialTheme.colorScheme.secondary
@@ -171,8 +173,10 @@ fun MainScreen(
                             }
                             Text(
                                 text = stringResource(R.string.app_subtitle),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -226,9 +230,9 @@ fun MainScreen(
                         },
                         enabled = !isScanning,
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(36.dp)
                             .testTag("top_refresh_btn"),
-                        cornerRadius = 9.dp
+                        cornerRadius = 10.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
@@ -239,91 +243,39 @@ fun MainScreen(
                                 .graphicsLayer { rotationZ = rotation }
                         )
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent,
                     scrolledContainerColor = Color.Transparent
                 )
             )
+        },
+        bottomBar = {
+            SkeuoBottomNav(
+                selectedTab = uiState.selectedTab,
+                onSelect = { viewModel.selectTab(it) }
+            )
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(skeuoBackgroundBrush()),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .background(skeuoBackgroundBrush())
         ) {
-            // Power-User Segmented Navigation Tabs with 1.dp thin borders
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 640.dp)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .skeuoInset(cornerRadius = 10.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    val tabs = listOf(
-                        AppTab.OVERVIEW to stringResource(R.string.tab_overview),
-                        AppTab.LEADERBOARD to stringResource(R.string.tab_leaderboard),
-                        AppTab.SCHEDULE to stringResource(R.string.tab_rules),
-                        AppTab.HISTORY to stringResource(R.string.tab_logs)
-                    )
-
-                    tabs.forEach { (tab, label) ->
-                        val isSelected = uiState.selectedTab == tab
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .then(
-                                    if (isSelected) {
-                                        Modifier.skeuoRaised(
-                                            cornerRadius = 7.dp,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-                                            elevation = 2.dp
-                                        )
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .clickable { viewModel.selectTab(tab) }
-                                .padding(vertical = 7.dp)
-                                .testTag("tab_${tab.name.lowercase()}"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    fontSize = 11.sp,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Tab Content
             LazyColumn(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
                     .widthIn(max = 640.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
                     .padding(horizontal = 12.dp),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 40.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 when (uiState.selectedTab) {
                     AppTab.OVERVIEW -> {
-                        // 1. Hero Automation Card
                         item {
                             HeroAutomationCard(
                                 config = uiState.scheduleConfig,
@@ -332,7 +284,6 @@ fun MainScreen(
                             )
                         }
 
-                        // 2. Quick Clean Card (Dual monitor)
                         item {
                             QuickCleanCard(
                                 folderFileCount = uiState.enabledFolderFiles.size,
@@ -361,49 +312,18 @@ fun MainScreen(
                             )
                         }
 
-                        // 3. Mini Leaderboard Preview (Top 3 Expiring)
-                        if (uiState.scannedScreenshots.isNotEmpty()) {
+                        // Surface the permission card on the dashboard only while access is missing.
+                        if (!uiState.hasStorageAccess) {
                             item {
-                                ScreenshotLeaderboardCard(
-                                    files = uiState.scannedScreenshots.take(5),
-                                    expiredCount = uiState.expiredScreenshotCount,
-                                    expiredBytes = uiState.expiredScreenshotBytes,
-                                    totalBytes = uiState.totalScreenshotBytes,
-                                    retentionDays = uiState.scheduleConfig.screenshotMaxAgeDays,
-                                    filter = uiState.screenshotFilter,
-                                    isCleaning = uiState.isCleaning,
-                                    onFilterChange = { viewModel.setScreenshotFilter(it) },
-                                    onRetentionChange = { viewModel.updateScreenshotMaxAgeDays(it) },
-                                    onPurgeExpired = {
-                                        cleanTargetMode = "SCREENSHOTS"
-                                        showConfirmCleanDialog = true
-                                    },
-                                    onDeleteSingle = { viewModel.deleteSingleScreenshot(it) },
-                                    onRefresh = { viewModel.scanAllNow() }
+                                StorageAccessCard(
+                                    hasStorageAccess = uiState.hasStorageAccess,
+                                    customFolderUri = uiState.customFolderUri,
+                                    folderDisplayName = uiState.folderDisplayName,
+                                    onFolderSelected = { viewModel.onFolderSelected(it) },
+                                    onResetToDefault = { viewModel.resetToDefaultDownloadFolder() },
+                                    onPermissionChanged = { viewModel.checkStorageAccess() }
                                 )
                             }
-                        }
-
-                        // 4. Detected Folder Files Preview
-                        if (uiState.scannedFolderFiles.isNotEmpty()) {
-                            item {
-                                ApkFileListCard(
-                                    files = uiState.scannedFolderFiles,
-                                    onDeleteSingle = { viewModel.deleteSingleApk(it) }
-                                )
-                            }
-                        }
-
-                        // 5. Storage Permissions info
-                        item {
-                            StorageAccessCard(
-                                hasStorageAccess = uiState.hasStorageAccess,
-                                customFolderUri = uiState.customFolderUri,
-                                folderDisplayName = uiState.folderDisplayName,
-                                onFolderSelected = { viewModel.onFolderSelected(it) },
-                                onResetToDefault = { viewModel.resetToDefaultDownloadFolder() },
-                                onPermissionChanged = { viewModel.checkStorageAccess() }
-                            )
                         }
                     }
 
@@ -425,6 +345,16 @@ fun MainScreen(
                                 },
                                 onDeleteSingle = { viewModel.deleteSingleScreenshot(it) },
                                 onRefresh = { viewModel.scanAllNow() }
+                            )
+                        }
+                    }
+
+                    AppTab.FILES -> {
+                        item {
+                            ApkFileListCard(
+                                files = uiState.scannedFolderFiles,
+                                folderName = uiState.folderDisplayName,
+                                onDeleteSingle = { viewModel.deleteSingleApk(it) }
                             )
                         }
                     }
@@ -472,19 +402,19 @@ fun MainScreen(
                                 onClick = { showInfoDialog = true },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(38.dp)
+                                    .height(40.dp)
                                     .testTag("info_button"),
-                                cornerRadius = 8.dp
+                                cornerRadius = 10.dp
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Info,
                                     contentDescription = stringResource(R.string.how_it_works),
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = stringResource(R.string.how_it_works),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp)
                                 )
                             }
                         }
@@ -724,5 +654,92 @@ fun MainScreen(
                 }
             }
         )
+    }
+}
+
+private data class BottomNavItem(
+    val tab: AppTab,
+    val icon: ImageVector,
+    val label: String
+)
+
+/**
+ * Skeuomorphic bottom dock with one raised pill for the active destination.
+ * Keeps every screen focused on a single concern instead of stacking cards.
+ */
+@Composable
+private fun SkeuoBottomNav(
+    selectedTab: AppTab,
+    onSelect: (AppTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val items = listOf(
+        BottomNavItem(AppTab.OVERVIEW, Icons.Default.CleaningServices, stringResource(R.string.tab_overview)),
+        BottomNavItem(AppTab.LEADERBOARD, Icons.Default.PhotoLibrary, stringResource(R.string.tab_leaderboard)),
+        BottomNavItem(AppTab.FILES, Icons.Default.Folder, stringResource(R.string.tab_files)),
+        BottomNavItem(AppTab.SCHEDULE, Icons.Default.Tune, stringResource(R.string.tab_rules)),
+        BottomNavItem(AppTab.HISTORY, Icons.Default.History, stringResource(R.string.tab_logs))
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(skeuoBackgroundBrush())
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .widthIn(max = 640.dp)
+                .fillMaxWidth()
+                .skeuoInset(cornerRadius = 16.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            items.forEach { item ->
+                val isSelected = selectedTab == item.tab
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            if (isSelected) {
+                                Modifier.skeuoRaised(
+                                    cornerRadius = 12.dp,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                                    elevation = 2.dp
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .clickable { onSelect(item.tab) }
+                        .padding(vertical = 7.dp)
+                        .testTag("tab_${item.tab.name.lowercase()}"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Icon(
+                        imageVector = item.icon,
+                        contentDescription = item.label,
+                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = item.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = 9.sp
+                        ),
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
     }
 }

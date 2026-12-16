@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 enum class AppTab {
     OVERVIEW,
     LEADERBOARD,
+    FILES,
     SCHEDULE,
     HISTORY
 }
