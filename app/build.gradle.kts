@@ -64,6 +64,16 @@ android {
     buildConfig = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
+  packaging {
+    jniLibs {
+      // Prebuilt native libs from AndroidX ship without usable strip tooling here;
+      // declare them kept as-is so AGP doesn't warn about being unable to strip them.
+      keepDebugSymbols += listOf(
+        "**/libandroidx.graphics.path.so",
+        "**/libdatastore_shared_counter.so"
+      )
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true

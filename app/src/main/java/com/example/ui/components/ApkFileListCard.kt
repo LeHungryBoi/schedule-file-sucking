@@ -12,13 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -82,7 +82,7 @@ fun ApkFileListCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.List,
+                            imageVector = Icons.AutoMirrored.Filled.List,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
@@ -174,7 +174,7 @@ fun ApkFileListCard(
                                             imageVector = when (apk.category) {
                                                 FolderFileCategory.APK -> Icons.Default.Android
                                                 FolderFileCategory.VIDEO -> Icons.Default.Movie
-                                                FolderFileCategory.OTHER -> Icons.Default.InsertDriveFile
+                                                FolderFileCategory.OTHER -> Icons.AutoMirrored.Filled.InsertDriveFile
                                             },
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
