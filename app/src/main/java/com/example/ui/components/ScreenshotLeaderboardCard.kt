@@ -548,9 +548,9 @@ fun ScreenshotLeaderboardRow(
                 )
             }
 
-            Spacer(modifier = Modifier.height(3.dp))
-            SkeuoHairline()
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            SkeuoHairline(modifier = Modifier.padding(end = 6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -610,7 +610,7 @@ fun ScreenshotLeaderboardRow(
             }
         }
 
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(10.dp))
 
         // Individual Delete button
         SkeuoIconButton(

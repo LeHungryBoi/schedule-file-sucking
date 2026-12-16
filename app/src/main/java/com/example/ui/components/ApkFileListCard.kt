@@ -192,9 +192,9 @@ fun ApkFileListCard(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        Spacer(modifier = Modifier.height(3.dp))
-                                        SkeuoHairline()
-                                        Spacer(modifier = Modifier.height(3.dp))
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        SkeuoHairline(modifier = Modifier.padding(end = 6.dp))
+                                        Spacer(modifier = Modifier.height(4.dp))
                                         Row {
                                             Text(
                                                 text = FormatUtils.formatBytes(context, apk.sizeBytes),
@@ -217,6 +217,8 @@ fun ApkFileListCard(
                                         }
                                     }
                                 }
+
+                                Spacer(modifier = Modifier.width(10.dp))
 
                                 SkeuoIconButton(
                                     onClick = { onDeleteSingle(apk) },
