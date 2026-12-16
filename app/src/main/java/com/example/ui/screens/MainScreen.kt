@@ -55,6 +55,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -72,6 +74,10 @@ import com.example.ui.components.QuickCleanCard
 import com.example.ui.components.ScheduleConfigCard
 import com.example.ui.components.ScreenshotLeaderboardCard
 import com.example.ui.components.StorageAccessCard
+import com.example.ui.theme.SkeuoIconButton
+import com.example.ui.theme.skeuoBackgroundBrush
+import com.example.ui.theme.skeuoInset
+import com.example.ui.theme.skeuoRaised
 import com.example.ui.viewmodel.AppTab
 import com.example.ui.viewmodel.MainViewModel
 import com.example.util.FormatUtils
@@ -121,6 +127,7 @@ fun MainScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
+                modifier = Modifier.skeuoRaised(cornerRadius = 0.dp, elevation = 4.dp),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
@@ -162,9 +169,10 @@ fun MainScreen(
                     }
                 },
                 actions = {
-                    IconButton(
+                    SkeuoIconButton(
                         onClick = { viewModel.scanAllNow() },
-                        modifier = Modifier.size(36.dp).testTag("top_refresh_btn")
+                        modifier = Modifier.size(34.dp).testTag("top_refresh_btn"),
+                        cornerRadius = 9.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
@@ -173,9 +181,11 @@ fun MainScreen(
                             modifier = Modifier.size(18.dp)
                         )
                     }
-                    IconButton(
+                    Spacer(modifier = Modifier.width(4.dp))
+                    SkeuoIconButton(
                         onClick = { showInfoDialog = true },
-                        modifier = Modifier.size(36.dp).testTag("info_button")
+                        modifier = Modifier.size(34.dp).testTag("info_button"),
+                        cornerRadius = 9.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.Info,
@@ -184,9 +194,11 @@ fun MainScreen(
                             modifier = Modifier.size(18.dp)
                         )
                     }
+                    Spacer(modifier = Modifier.width(4.dp))
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent
                 )
             )
         }
@@ -195,7 +207,7 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background),
+                .background(skeuoBackgroundBrush()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Power-User Segmented Navigation Tabs with 1.dp thin borders
@@ -208,15 +220,9 @@ fun MainScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            RoundedCornerShape(8.dp)
-                        )
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        .skeuoInset(cornerRadius = 10.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     val tabs = listOf(
                         AppTab.OVERVIEW to stringResource(R.string.tab_overview),
@@ -230,19 +236,20 @@ fun MainScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                                    else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
-                                )
-                                .border(
-                                    1.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0f),
-                                    RoundedCornerShape(6.dp)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier.skeuoRaised(
+                                            cornerRadius = 7.dp,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                                            elevation = 2.dp
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
                                 )
                                 .clickable { viewModel.selectTab(tab) }
-                                .padding(vertical = 6.dp)
+                                .padding(vertical = 7.dp)
                                 .testTag("tab_${tab.name.lowercase()}"),
                             contentAlignment = Alignment.Center
                         ) {
@@ -251,7 +258,7 @@ fun MainScreen(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = 11.sp,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
                                     else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             )
@@ -452,6 +459,10 @@ fun MainScreen(
 
         AlertDialog(
             onDismissRequest = { showConfirmCleanDialog = false },
+            modifier = Modifier.skeuoRaised(cornerRadius = 18.dp, elevation = 14.dp),
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp,
+            shape = RoundedCornerShape(18.dp),
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -476,7 +487,9 @@ fun MainScreen(
                             else -> viewModel.cleanAllPending()
                         }
                     },
-                    modifier = Modifier.testTag("confirm_clean_button")
+                    modifier = Modifier
+                        .skeuoRaised(cornerRadius = 7.dp, elevation = 2.dp)
+                        .testTag("confirm_clean_button")
                 ) {
                     Text(
                         stringResource(R.string.execute_purge),
@@ -486,7 +499,10 @@ fun MainScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirmCleanDialog = false }) {
+                TextButton(
+                    onClick = { showConfirmCleanDialog = false },
+                    modifier = Modifier.skeuoRaised(cornerRadius = 7.dp, elevation = 2.dp)
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -497,6 +513,10 @@ fun MainScreen(
     uiState.lastCleanResult?.let { result ->
         AlertDialog(
             onDismissRequest = { viewModel.dismissCleanResultDialog() },
+            modifier = Modifier.skeuoRaised(cornerRadius = 18.dp, elevation = 14.dp),
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp,
+            shape = RoundedCornerShape(18.dp),
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -559,7 +579,9 @@ fun MainScreen(
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.dismissCleanResultDialog() },
-                    modifier = Modifier.testTag("dismiss_result_button")
+                    modifier = Modifier
+                        .skeuoRaised(cornerRadius = 7.dp, elevation = 2.dp)
+                        .testTag("dismiss_result_button")
                 ) {
                     Text(stringResource(R.string.ok), fontWeight = FontWeight.Bold)
                 }
@@ -571,6 +593,10 @@ fun MainScreen(
     if (showInfoDialog) {
         AlertDialog(
             onDismissRequest = { showInfoDialog = false },
+            modifier = Modifier.skeuoRaised(cornerRadius = 18.dp, elevation = 14.dp),
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp,
+            shape = RoundedCornerShape(18.dp),
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -615,7 +641,10 @@ fun MainScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showInfoDialog = false }) {
+                TextButton(
+                    onClick = { showInfoDialog = false },
+                    modifier = Modifier.skeuoRaised(cornerRadius = 7.dp, elevation = 2.dp)
+                ) {
                     Text(stringResource(R.string.understood), fontWeight = FontWeight.Bold)
                 }
             }

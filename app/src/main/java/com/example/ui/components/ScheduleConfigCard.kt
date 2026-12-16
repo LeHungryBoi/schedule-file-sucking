@@ -55,6 +55,12 @@ import com.example.R
 import com.example.data.model.IntervalUnit
 import com.example.data.model.ScheduleConfig
 import com.example.data.model.ScheduleMode
+import com.example.ui.theme.SkeuoCheckbox
+import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.SkeuoIconButton
+import com.example.ui.theme.SkeuoSwitch
+import com.example.ui.theme.skeuoInset
+import com.example.ui.theme.skeuoRaised
 import com.example.util.FormatUtils
 import java.util.Calendar
 
@@ -75,22 +81,16 @@ fun ScheduleConfigCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    Card(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(10.dp)
-            )
-            .testTag("schedule_config_card"),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            .skeuoRaised(cornerRadius = 14.dp, elevation = 8.dp)
+            .testTag("schedule_config_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Header
@@ -98,13 +98,20 @@ fun ScheduleConfigCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    imageVector = Icons.Default.Tune,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .skeuoRaised(cornerRadius = 8.dp, tint = MaterialTheme.colorScheme.primaryContainer, elevation = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Tune,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.schedule_rules_title),
                     style = MaterialTheme.typography.titleSmall.copy(
@@ -115,18 +122,14 @@ fun ScheduleConfigCard(
                 )
             }
 
-            // 1. Target Cleaners Selection (Independent switches with 1.dp borders)
+            SkeuoDivider()
+
+            // 1. Target Cleaners Selection (recessed panel)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                        RoundedCornerShape(6.dp)
-                    )
-                    .padding(8.dp)
+                    .skeuoInset(cornerRadius = 10.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(10.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
@@ -159,14 +162,11 @@ fun ScheduleConfigCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Switch(
+                        SkeuoSwitch(
                             checked = config.cleanApksEnabled,
                             onCheckedChange = onUpdateCleanApks,
                             modifier = Modifier.testTag("clean_apks_toggle"),
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = MaterialTheme.colorScheme.primary,
-                                checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
-                            )
+                            checkedColor = MaterialTheme.colorScheme.primary
                         )
                     }
 
@@ -190,14 +190,11 @@ fun ScheduleConfigCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Switch(
+                        SkeuoSwitch(
                             checked = config.cleanVideosEnabled,
                             onCheckedChange = onUpdateCleanVideos,
                             modifier = Modifier.testTag("clean_videos_toggle"),
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = MaterialTheme.colorScheme.primary,
-                                checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
-                            )
+                            checkedColor = MaterialTheme.colorScheme.primary
                         )
                     }
 
@@ -221,14 +218,11 @@ fun ScheduleConfigCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Switch(
+                        SkeuoSwitch(
                             checked = config.cleanOtherFilesEnabled,
                             onCheckedChange = onUpdateCleanOtherFiles,
                             modifier = Modifier.testTag("clean_other_files_toggle"),
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = MaterialTheme.colorScheme.primary,
-                                checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
-                            )
+                            checkedColor = MaterialTheme.colorScheme.primary
                         )
                     }
 
@@ -255,14 +249,11 @@ fun ScheduleConfigCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Switch(
+                        SkeuoSwitch(
                             checked = config.cleanScreenshotsEnabled,
                             onCheckedChange = onUpdateCleanScreenshots,
                             modifier = Modifier.testTag("clean_screenshots_toggle"),
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = MaterialTheme.colorScheme.secondary,
-                                checkedTrackColor = MaterialTheme.colorScheme.secondaryContainer
-                            )
+                            checkedColor = MaterialTheme.colorScheme.secondary
                         )
                     }
 
@@ -271,9 +262,8 @@ fun ScheduleConfigCard(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp))
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
-                                .padding(6.dp),
+                                .skeuoInset(cornerRadius = 7.dp, fill = MaterialTheme.colorScheme.surface)
+                                .padding(7.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Row(
@@ -312,11 +302,23 @@ fun ScheduleConfigCard(
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(3.dp))
-                                            .background(if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                                            .border(1.dp, if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), RoundedCornerShape(3.dp))
+                                            .then(
+                                                if (isSelected) {
+                                                    Modifier.skeuoRaised(
+                                                        cornerRadius = 5.dp,
+                                                        tint = MaterialTheme.colorScheme.secondary,
+                                                        accent = MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f),
+                                                        elevation = 2.dp
+                                                    )
+                                                } else {
+                                                    Modifier.skeuoInset(
+                                                        cornerRadius = 5.dp,
+                                                        fill = MaterialTheme.colorScheme.surfaceVariant
+                                                    )
+                                                }
+                                            )
                                             .clickable { onUpdateScreenshotRetentionDays(days) }
-                                            .padding(vertical = 3.dp),
+                                            .padding(vertical = 4.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
@@ -339,14 +341,8 @@ fun ScheduleConfigCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                        RoundedCornerShape(6.dp)
-                    )
-                    .padding(8.dp)
+                    .skeuoInset(cornerRadius = 10.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(10.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
@@ -404,19 +400,23 @@ fun ScheduleConfigCard(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.surface
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (isSelected) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                        RoundedCornerShape(4.dp)
+                                    .then(
+                                        if (isSelected) {
+                                            Modifier.skeuoRaised(
+                                                cornerRadius = 5.dp,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                                elevation = 2.dp
+                                            )
+                                        } else {
+                                            Modifier.skeuoInset(
+                                                cornerRadius = 5.dp,
+                                                fill = MaterialTheme.colorScheme.surface
+                                            )
+                                        }
                                     )
                                     .clickable { onUpdateTargetTime(h, m) }
-                                    .padding(vertical = 4.dp),
+                                    .padding(vertical = 5.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -436,9 +436,8 @@ fun ScheduleConfigCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp))
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                            .skeuoInset(cornerRadius = 7.dp, fill = MaterialTheme.colorScheme.surface)
+                            .padding(horizontal = 7.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -449,9 +448,11 @@ fun ScheduleConfigCard(
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             // Hour minus
-                            IconButton(
+                            SkeuoIconButton(
                                 onClick = { onUpdateTargetTime((config.targetHour - 1 + 24) % 24, config.targetMinute) },
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(24.dp),
+                                cornerRadius = 6.dp,
+                                tint = MaterialTheme.colorScheme.surface
                             ) {
                                 Icon(Icons.Default.Remove, null, modifier = Modifier.size(12.dp))
                             }
@@ -463,9 +464,11 @@ fun ScheduleConfigCard(
                             )
 
                             // Hour plus
-                            IconButton(
+                            SkeuoIconButton(
                                 onClick = { onUpdateTargetTime((config.targetHour + 1) % 24, config.targetMinute) },
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(24.dp),
+                                cornerRadius = 6.dp,
+                                tint = MaterialTheme.colorScheme.surface
                             ) {
                                 Icon(Icons.Default.Add, null, modifier = Modifier.size(12.dp))
                             }
@@ -473,9 +476,11 @@ fun ScheduleConfigCard(
                             Spacer(modifier = Modifier.width(8.dp))
 
                             // Minute minus
-                            IconButton(
+                            SkeuoIconButton(
                                 onClick = { onUpdateTargetTime(config.targetHour, (config.targetMinute - 15 + 60) % 60) },
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(24.dp),
+                                cornerRadius = 6.dp,
+                                tint = MaterialTheme.colorScheme.surface
                             ) {
                                 Icon(Icons.Default.Remove, null, modifier = Modifier.size(12.dp))
                             }
@@ -487,9 +492,11 @@ fun ScheduleConfigCard(
                             )
 
                             // Minute plus
-                            IconButton(
+                            SkeuoIconButton(
                                 onClick = { onUpdateTargetTime(config.targetHour, (config.targetMinute + 15) % 60) },
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(24.dp),
+                                cornerRadius = 6.dp,
+                                tint = MaterialTheme.colorScheme.surface
                             ) {
                                 Icon(Icons.Default.Add, null, modifier = Modifier.size(12.dp))
                             }
@@ -502,19 +509,28 @@ fun ScheduleConfigCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                    .padding(3.dp),
+                    .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 val isInterval = config.mode == ScheduleMode.INTERVAL
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(if (isInterval) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface.copy(alpha = 0f))
+                        .then(
+                            if (isInterval) {
+                                Modifier.skeuoRaised(
+                                    cornerRadius = 5.dp,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                    elevation = 2.dp
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
                         .clickable { onUpdateMode(ScheduleMode.INTERVAL) }
-                        .padding(vertical = 6.dp)
+                        .padding(vertical = 7.dp)
                         .testTag("tab_interval_mode"),
                     contentAlignment = Alignment.Center
                 ) {
@@ -532,10 +548,20 @@ fun ScheduleConfigCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(if (isDayOfWeek) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface.copy(alpha = 0f))
+                        .then(
+                            if (isDayOfWeek) {
+                                Modifier.skeuoRaised(
+                                    cornerRadius = 5.dp,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                    elevation = 2.dp
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
                         .clickable { onUpdateMode(ScheduleMode.DAY_OF_WEEK) }
-                        .padding(vertical = 6.dp)
+                        .padding(vertical = 7.dp)
                         .testTag("tab_day_of_week_mode"),
                     contentAlignment = Alignment.Center
                 ) {
@@ -556,9 +582,8 @@ fun ScheduleConfigCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                        .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 9.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -575,11 +600,23 @@ fun ScheduleConfigCard(
                             val isCurrent = config.intervalValue == preset
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                                    .border(1.dp, if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), RoundedCornerShape(3.dp))
+                                    .then(
+                                        if (isCurrent) {
+                                            Modifier.skeuoRaised(
+                                                cornerRadius = 5.dp,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                                elevation = 2.dp
+                                            )
+                                        } else {
+                                            Modifier.skeuoInset(
+                                                cornerRadius = 5.dp,
+                                                fill = MaterialTheme.colorScheme.surface
+                                            )
+                                        }
+                                    )
                                     .clickable { onUpdateInterval(preset, IntervalUnit.DAYS) }
-                                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                                    .padding(horizontal = 7.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = stringResource(R.string.days_short, preset),
@@ -614,11 +651,23 @@ fun ScheduleConfigCard(
                         val isSelected = config.dayOfWeek == dayInt
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-                                .border(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
+                                .then(
+                                    if (isSelected) {
+                                        Modifier.skeuoRaised(
+                                            cornerRadius = 5.dp,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                            elevation = 2.dp
+                                        )
+                                    } else {
+                                        Modifier.skeuoInset(
+                                            cornerRadius = 5.dp,
+                                            fill = MaterialTheme.colorScheme.surfaceVariant
+                                        )
+                                    }
+                                )
                                 .clickable { onUpdateDayOfWeek(dayInt) }
-                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                                .padding(horizontal = 9.dp, vertical = 6.dp)
                         ) {
                             Text(
                                 text = FormatUtils.getDayOfWeekName(context, dayInt, short = true),
@@ -637,19 +686,18 @@ fun ScheduleConfigCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .skeuoInset(cornerRadius = 8.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 9.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Battery not low
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
+                    SkeuoCheckbox(
                         checked = config.requireBatteryNotLow,
                         onCheckedChange = { onUpdateConstraints(it, config.requireCharging) },
                         modifier = Modifier.size(24.dp).testTag("battery_not_low_checkbox"),
-                        colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.secondary)
+                        accent = MaterialTheme.colorScheme.secondary
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
@@ -660,11 +708,11 @@ fun ScheduleConfigCard(
 
                 // Charging only
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
+                    SkeuoCheckbox(
                         checked = config.requireCharging,
                         onCheckedChange = { onUpdateConstraints(config.requireBatteryNotLow, it) },
                         modifier = Modifier.size(24.dp).testTag("require_charging_checkbox"),
-                        colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.secondary)
+                        accent = MaterialTheme.colorScheme.secondary
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
@@ -675,11 +723,11 @@ fun ScheduleConfigCard(
 
                 // Notify
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
+                    SkeuoCheckbox(
                         checked = config.notifyOnCleanup,
                         onCheckedChange = onUpdateNotification,
                         modifier = Modifier.size(24.dp).testTag("notify_cleanup_checkbox"),
-                        colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
+                        accent = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(

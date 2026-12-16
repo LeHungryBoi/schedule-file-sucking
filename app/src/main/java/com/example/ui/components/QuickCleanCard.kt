@@ -1,7 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,20 +17,14 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -41,6 +33,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.SkeuoButton
+import com.example.ui.theme.SkeuoDivider
+import com.example.ui.theme.SkeuoIconButton
+import com.example.ui.theme.SkeuoOutlineButton
+import com.example.ui.theme.skeuoInset
+import com.example.ui.theme.skeuoRaised
 import com.example.util.FormatUtils
 
 @Composable
@@ -64,24 +62,17 @@ fun QuickCleanCard(
     val totalReclaimableBytes = folderFileBytes + expiredScreenshotBytes
     val totalPendingFiles = folderFileCount + expiredScreenshotCount
     val context = LocalContext.current
+    val errorActive = expiredScreenshotCount > 0
 
-    Card(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(10.dp)
-            ),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+            .skeuoRaised(cornerRadius = 14.dp, elevation = 8.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Header Row
@@ -91,13 +82,20 @@ fun QuickCleanCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.CleaningServices,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .skeuoRaised(cornerRadius = 8.dp, tint = MaterialTheme.colorScheme.primaryContainer, elevation = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CleaningServices,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.sweep_monitor_title),
                         style = MaterialTheme.typography.titleSmall.copy(
@@ -116,10 +114,11 @@ fun QuickCleanCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                     }
-                    IconButton(
+                    SkeuoIconButton(
                         onClick = onRefreshScan,
                         enabled = !isScanning && !isCleaning,
-                        modifier = Modifier.size(28.dp).testTag("refresh_scan_button")
+                        modifier = Modifier.size(30.dp).testTag("refresh_scan_button"),
+                        cornerRadius = 8.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
@@ -130,23 +129,19 @@ fun QuickCleanCard(
                 }
             }
 
-            // High Information Density 2-Column Metrics Box with 1.dp borders
+            SkeuoDivider()
+
+            // Recessed metrics row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Metric 1: APKs in Downloads
+                // Metric 1: Folder Files
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            RoundedCornerShape(6.dp)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .skeuoInset(cornerRadius = 9.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 8.dp, vertical = 7.dp)
                 ) {
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -213,18 +208,16 @@ fun QuickCleanCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            if (expiredScreenshotCount > 0) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f)
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+                        .skeuoInset(
+                            cornerRadius = 9.dp,
+                            fill = if (errorActive) {
+                                lerp(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.surfaceVariant, 0.35f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            accent = if (errorActive) MaterialTheme.colorScheme.error.copy(alpha = 0.65f) else null
                         )
-                        .border(
-                            1.dp,
-                            if (expiredScreenshotCount > 0) MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
-                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            RoundedCornerShape(6.dp)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .padding(horizontal = 8.dp, vertical = 7.dp)
                 ) {
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -232,7 +225,7 @@ fun QuickCleanCard(
                                 imageVector = Icons.Default.PhotoLibrary,
                                 contentDescription = null,
                                 modifier = Modifier.size(12.dp),
-                                tint = if (expiredScreenshotCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
+                                tint = if (errorActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
@@ -241,7 +234,7 @@ fun QuickCleanCard(
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
-                                color = if (expiredScreenshotCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
+                                color = if (errorActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
                             )
                         }
                         Spacer(modifier = Modifier.height(2.dp))
@@ -253,7 +246,7 @@ fun QuickCleanCard(
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 16.sp
                                 ),
-                                color = if (expiredScreenshotCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                                color = if (errorActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
@@ -274,18 +267,12 @@ fun QuickCleanCard(
                 }
             }
 
-            // Total reclaim banner (Thin 1.dp outline)
+            // Total reclaim banner (recessed readout)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                        RoundedCornerShape(6.dp)
-                    )
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .skeuoInset(cornerRadius = 7.dp, fill = MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 8.dp, vertical = 7.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -314,18 +301,15 @@ fun QuickCleanCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // Primary Action: Sweep All
-                Button(
+                SkeuoButton(
                     onClick = onCleanAll,
                     enabled = totalPendingFiles > 0 && !isCleaning,
                     modifier = Modifier
                         .weight(1.2f)
-                        .height(36.dp)
+                        .height(38.dp)
                         .testTag("clean_all_now_button"),
-                    shape = RoundedCornerShape(6.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    )
+                    cornerRadius = 8.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteSweep,
@@ -349,20 +333,15 @@ fun QuickCleanCard(
                     )
                 }
 
-                // Secondary Action 1: Folder Files Only
-                OutlinedButton(
+                SkeuoOutlineButton(
                     onClick = onCleanFolderFilesOnly,
                     enabled = folderFileCount > 0 && !isCleaning,
                     modifier = Modifier
                         .weight(0.9f)
-                        .height(36.dp)
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            RoundedCornerShape(6.dp)
-                        )
+                        .height(38.dp)
                         .testTag("clean_files_only_button"),
-                    shape = RoundedCornerShape(6.dp)
+                    cornerRadius = 8.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.files_button, folderFileCount),
@@ -370,26 +349,21 @@ fun QuickCleanCard(
                     )
                 }
 
-                // Secondary Action 2: Shots Only
-                OutlinedButton(
+                SkeuoOutlineButton(
                     onClick = onCleanScreenshotsOnly,
                     enabled = expiredScreenshotCount > 0 && !isCleaning,
+                    accent = if (errorActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
+                    contentColor = if (errorActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .weight(1f)
-                        .height(36.dp)
-                        .border(
-                            1.dp,
-                            if (expiredScreenshotCount > 0) MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
-                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            RoundedCornerShape(6.dp)
-                        )
+                        .height(38.dp)
                         .testTag("clean_shots_only_button"),
-                    shape = RoundedCornerShape(6.dp)
+                    cornerRadius = 8.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.shots_button, expiredScreenshotCount),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = if (expiredScreenshotCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
                     )
                 }
             }
