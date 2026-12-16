@@ -3,6 +3,13 @@ package com.example.ui.screens
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -48,6 +56,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -75,6 +85,7 @@ import com.example.ui.components.ScreenshotLeaderboardCard
 import com.example.ui.components.StorageAccessCard
 import com.example.ui.theme.SkeuoHairline
 import com.example.ui.theme.SkeuoIconButton
+import com.example.ui.theme.SkeuoOutlineButton
 import com.example.ui.theme.skeuoBackgroundBrush
 import com.example.ui.theme.skeuoInset
 import com.example.ui.theme.skeuoRaised
@@ -170,29 +181,46 @@ fun MainScreen(
                     }
                 },
                 actions = {
+                    var spinKey by remember { mutableIntStateOf(0) }
+                    val spin = remember { Animatable(0f) }
+                    val infiniteTransition = rememberInfiniteTransition(label = "scan")
+                    val scanningAngle by infiniteTransition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 360f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(durationMillis = 800, easing = LinearEasing)
+                        ),
+                        label = "scan_angle"
+                    )
+                    LaunchedEffect(spinKey) {
+                        if (spinKey > 0) {
+                            spin.snapTo(0f)
+                            spin.animateTo(
+                                targetValue = 360f,
+                                animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing)
+                            )
+                        }
+                    }
+                    val rotation = if (uiState.isScanning) scanningAngle else spin.value
+
                     SkeuoIconButton(
-                        onClick = { viewModel.scanAllNow() },
-                        modifier = Modifier.size(34.dp).testTag("top_refresh_btn"),
+                        onClick = {
+                            spinKey++
+                            viewModel.scanAllNow()
+                        },
+                        enabled = !uiState.isScanning,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .testTag("top_refresh_btn"),
                         cornerRadius = 9.dp
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = stringResource(R.string.scan_storage),
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    SkeuoIconButton(
-                        onClick = { showInfoDialog = true },
-                        modifier = Modifier.size(34.dp).testTag("info_button"),
-                        cornerRadius = 9.dp
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = stringResource(R.string.how_it_works),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier
+                                .size(18.dp)
+                                .graphicsLayer { rotationZ = rotation }
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
@@ -422,6 +450,27 @@ fun MainScreen(
                                 history = uiState.history,
                                 onClearHistory = { viewModel.clearHistory() }
                             )
+                        }
+                        item {
+                            SkeuoOutlineButton(
+                                onClick = { showInfoDialog = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(38.dp)
+                                    .testTag("info_button"),
+                                cornerRadius = 8.dp
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Info,
+                                    contentDescription = stringResource(R.string.how_it_works),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.how_it_works),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
+                                )
+                            }
                         }
                     }
                 }
