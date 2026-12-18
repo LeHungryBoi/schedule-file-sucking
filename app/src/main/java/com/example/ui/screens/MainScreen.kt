@@ -33,15 +33,15 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
@@ -80,19 +80,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
-import com.example.ui.components.ApkFileListCard
+import com.example.ui.components.AddFolderCard
 import com.example.ui.components.CleanConfirmDialog
 import com.example.ui.components.CleanResultDialog
 import com.example.ui.components.CleanTargetMode
+import com.example.ui.components.FolderCard
+import com.example.ui.components.FolderDetailView
 import com.example.ui.components.HeroAutomationCard
 import com.example.ui.components.HistoryCard
 import com.example.ui.components.HowItWorksDialog
-import com.example.ui.components.QueuedItemsPanel
 import com.example.ui.components.QuickCleanCard
 import com.example.ui.components.ScheduleConfigCard
-import com.example.ui.components.ScreenshotLeaderboardCard
-import com.example.ui.components.SegmentedOption
-import com.example.ui.components.SkeuoSegmentedControl
+import com.example.ui.components.SkeuoSectionHeader
 import com.example.ui.components.SkeuoVerticalHairline
 import com.example.ui.components.StorageAccessCard
 import com.example.ui.theme.SkeuoIconButton
@@ -101,7 +100,6 @@ import com.example.ui.theme.skeuoInset
 import com.example.ui.theme.skeuoRaised
 import com.example.ui.theme.skeuoTopBar
 import com.example.ui.viewmodel.AppTab
-import com.example.ui.viewmodel.FilesSegment
 import com.example.ui.viewmodel.MainViewModel
 import com.example.ui.viewmodel.UiState
 
@@ -117,14 +115,27 @@ fun MainScreen(
     var showInfoDialog by remember { mutableStateOf(false) }
     var pendingCleanTarget by remember { mutableStateOf<CleanTargetMode?>(null) }
 
-    BackHandler(enabled = uiState.selectedTab != AppTab.OVERVIEW) {
-        viewModel.selectTab(AppTab.OVERVIEW)
+    // Android back handling: if in folder detail, pop back to folders; else pop back to Folders tab
+    BackHandler(enabled = uiState.activeFolderDetailId != null || uiState.selectedTab != AppTab.OVERVIEW) {
+        if (uiState.activeFolderDetailId != null) {
+            viewModel.closeFolderDetail()
+        } else {
+            viewModel.selectTab(AppTab.OVERVIEW)
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { _ ->
         viewModel.scanAllNow()
+    }
+
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.addCustomFolder(uri)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -149,15 +160,9 @@ fun MainScreen(
     val navItems = listOf(
         NavDestination(
             tab = AppTab.OVERVIEW,
-            selectedIcon = Icons.Filled.CleaningServices,
-            unselectedIcon = Icons.Outlined.CleaningServices,
-            label = stringResource(R.string.tab_overview)
-        ),
-        NavDestination(
-            tab = AppTab.FILES,
             selectedIcon = Icons.Filled.Folder,
             unselectedIcon = Icons.Outlined.Folder,
-            label = stringResource(R.string.tab_files)
+            label = stringResource(R.string.monitored_folders_title)
         ),
         NavDestination(
             tab = AppTab.SCHEDULE,
@@ -173,7 +178,7 @@ fun MainScreen(
         )
     )
 
-    // Single continuous background gradient across content and navigation chrome (no seam).
+    // Single continuous background gradient across content and navigation chrome
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -202,11 +207,12 @@ fun MainScreen(
                             uiState = uiState,
                             onRefresh = { viewModel.scanAllNow() },
                             onClearHistory = { viewModel.clearHistory() },
-                            onOpenInfo = { showInfoDialog = true }
+                            onOpenInfo = { showInfoDialog = true },
+                            onBackToFolders = { viewModel.closeFolderDetail() }
                         )
                     },
                     bottomBar = {
-                        if (!useNavRail) {
+                        if (!useNavRail && uiState.activeFolderDetailId == null) {
                             SkeuoBottomNav(
                                 items = navItems,
                                 selectedTab = uiState.selectedTab,
@@ -216,19 +222,20 @@ fun MainScreen(
                     }
                 ) { innerPadding ->
                     Crossfade(
-                        targetState = uiState.selectedTab,
+                        targetState = uiState.selectedTab to uiState.activeFolderDetailId,
                         animationSpec = tween(durationMillis = 160),
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
                             .then(if (useNavRail) Modifier.navigationBarsPadding() else Modifier),
                         label = "tab_content"
-                    ) { tab ->
+                    ) { (tab, _) ->
                         TabContent(
                             tab = tab,
                             uiState = uiState,
                             viewModel = viewModel,
-                            onRequestClean = { pendingCleanTarget = it }
+                            onRequestClean = { pendingCleanTarget = it },
+                            onPickFolder = { folderPickerLauncher.launch(null) }
                         )
                     }
                 }
@@ -269,129 +276,116 @@ private fun TabContent(
     tab: AppTab,
     uiState: UiState,
     viewModel: MainViewModel,
-    onRequestClean: (CleanTargetMode) -> Unit
+    onRequestClean: (CleanTargetMode) -> Unit,
+    onPickFolder: () -> Unit
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .widthIn(max = 600.dp)
-                .fillMaxWidth()
-                .fillMaxHeight(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            when (tab) {
-                AppTab.OVERVIEW -> {
-                    if (!uiState.hasStorageAccess) {
-                        item(key = "overview_permission") {
-                            StorageAccessCard(
-                                hasStorageAccess = uiState.hasStorageAccess,
-                                customFolderUri = uiState.customFolderUri,
-                                folderDisplayName = uiState.folderDisplayName,
-                                onFolderSelected = { viewModel.onFolderSelected(it) },
-                                onResetToDefault = { viewModel.resetToDefaultDownloadFolder() },
-                                onPermissionChanged = { viewModel.checkStorageAccess() }
+        when (tab) {
+            AppTab.OVERVIEW -> {
+                val activeFolder = uiState.activeManagedFolder
+                if (activeFolder != null) {
+                    // Folder Detail / Settings View
+                    FolderDetailView(
+                        folder = activeFolder,
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        onBack = { viewModel.closeFolderDetail() },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .widthIn(max = 600.dp)
+                            .fillMaxWidth()
+                            .fillMaxHeight()
+                    )
+                } else {
+                    // Main Screen: Folders Hub
+                    LazyColumn(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .widthIn(max = 600.dp)
+                            .fillMaxWidth()
+                            .fillMaxHeight(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        if (!uiState.hasStorageAccess) {
+                            item(key = "overview_permission") {
+                                StorageAccessCard(
+                                    hasStorageAccess = uiState.hasStorageAccess,
+                                    customFolderUri = uiState.customFolderUri,
+                                    folderDisplayName = uiState.folderDisplayName,
+                                    onFolderSelected = { viewModel.onFolderSelected(it) },
+                                    onResetToDefault = { viewModel.resetToDefaultDownloadFolder() },
+                                    onPermissionChanged = { viewModel.checkStorageAccess() }
+                                )
+                            }
+                        }
+
+                        // Hero Reclaimable Card
+                        item(key = "overview_hero") {
+                            val totalFolderCount = uiState.enabledFolderFiles.size + uiState.scheduleConfig.customFolders.sumOf { cf ->
+                                (uiState.customFolderFiles[cf.id] ?: emptyList()).count { it.category in cf.activeCategories }
+                            }
+                            val totalFolderBytes = uiState.enabledFolderBytes + uiState.scheduleConfig.customFolders.sumOf { cf ->
+                                (uiState.customFolderFiles[cf.id] ?: emptyList()).filter { it.category in cf.activeCategories }.sumOf { it.sizeBytes }
+                            }
+                            QuickCleanCard(
+                                folderFileCount = totalFolderCount,
+                                folderFileBytes = totalFolderBytes,
+                                expiredScreenshotCount = uiState.expiredScreenshotCount,
+                                expiredScreenshotBytes = uiState.expiredScreenshotBytes,
+                                isCleaning = uiState.isCleaning,
+                                onCleanAll = { onRequestClean(CleanTargetMode.ALL) },
+                                onCleanFolderFilesOnly = { onRequestClean(CleanTargetMode.FILES) },
+                                onCleanScreenshotsOnly = { onRequestClean(CleanTargetMode.SCREENSHOTS) }
+                            )
+                        }
+
+                        // Target Folders Header
+                        item(key = "monitored_folders_header") {
+                            SkeuoSectionHeader(
+                                title = stringResource(R.string.monitored_folders_title)
+                            )
+                        }
+
+                        // Folders list (Built-in Downloads, Screenshots, and Custom folders)
+                        items(uiState.allManagedFolders, key = { "folder_${it.id}" }) { folder ->
+                            FolderCard(
+                                folder = folder,
+                                uiState = uiState,
+                                onClick = { viewModel.openFolderDetail(folder.id) }
+                            )
+                        }
+
+                        // Add Selected Folder CTA
+                        item(key = "add_folder_cta") {
+                            AddFolderCard(
+                                onAddClick = onPickFolder
+                            )
+                        }
+
+                        // Compact Automation Status Card
+                        item(key = "overview_automation") {
+                            HeroAutomationCard(
+                                config = uiState.scheduleConfig,
+                                lastRunTimestamp = uiState.stats.lastCleanupTimestamp,
+                                onToggleAutomation = { viewModel.toggleAutomation(it) },
+                                onOpenRules = { viewModel.selectTab(AppTab.SCHEDULE) }
                             )
                         }
                     }
-
-                    item(key = "overview_hero") {
-                        QuickCleanCard(
-                            folderFileCount = uiState.enabledFolderFiles.size,
-                            folderFileBytes = uiState.enabledFolderBytes,
-                            expiredScreenshotCount = uiState.expiredScreenshotCount,
-                            expiredScreenshotBytes = uiState.expiredScreenshotBytes,
-                            isCleaning = uiState.isCleaning,
-                            onCleanAll = { onRequestClean(CleanTargetMode.ALL) },
-                            onCleanFolderFilesOnly = { onRequestClean(CleanTargetMode.FILES) },
-                            onCleanScreenshotsOnly = { onRequestClean(CleanTargetMode.SCREENSHOTS) }
-                        )
-                    }
-
-                    item(key = "overview_queue") {
-                        QueuedItemsPanel(
-                            folderName = uiState.folderDisplayName,
-                            folderFileCount = uiState.enabledFolderFiles.size,
-                            folderFileBytes = uiState.enabledFolderBytes,
-                            folderCategoryCounts = uiState.enabledFolderCategoryCounts,
-                            folderRuleEnabled = uiState.scheduleConfig.downloadsRule.isEnabled,
-                            folderActiveCategories = uiState.activeDownloadCategories,
-                            expiredScreenshotCount = uiState.expiredScreenshotCount,
-                            expiredScreenshotBytes = uiState.expiredScreenshotBytes,
-                            screenshotsRuleEnabled = uiState.scheduleConfig.screenshotsRule.isEnabled,
-                            screenshotsActiveCategories = uiState.activeScreenshotCategories,
-                            retentionDays = uiState.scheduleConfig.screenshotMaxAgeDays,
-                            onOpenFolder = { viewModel.openFiles(FilesSegment.FOLDER) },
-                            onOpenScreenshots = { viewModel.openFiles(FilesSegment.SCREENSHOTS) }
-                        )
-                    }
-
-                    item(key = "overview_automation") {
-                        HeroAutomationCard(
-                            config = uiState.scheduleConfig,
-                            lastRunTimestamp = uiState.stats.lastCleanupTimestamp,
-                            onToggleAutomation = { viewModel.toggleAutomation(it) },
-                            onOpenRules = { viewModel.selectTab(AppTab.SCHEDULE) }
-                        )
-                    }
                 }
+            }
 
-                AppTab.FILES -> {
-                    item(key = "files_segment") {
-                        SkeuoSegmentedControl(
-                            options = listOf(
-                                SegmentedOption(
-                                    value = FilesSegment.FOLDER,
-                                    label = "${stringResource(R.string.segment_folder)} (${uiState.scannedFolderFiles.size})",
-                                    testTag = "segment_folder"
-                                ),
-                                SegmentedOption(
-                                    value = FilesSegment.SCREENSHOTS,
-                                    label = "${stringResource(R.string.segment_screenshots)} (${uiState.scannedScreenshots.size})",
-                                    testTag = "tab_leaderboard"
-                                )
-                            ),
-                            selected = uiState.filesSegment,
-                            onSelect = { viewModel.selectFilesSegment(it) }
-                        )
-                    }
-
-                    item(key = "files_body_${uiState.filesSegment.name}") {
-                        when (uiState.filesSegment) {
-                            FilesSegment.FOLDER -> {
-                                ApkFileListCard(
-                                    files = uiState.scannedFolderFiles,
-                                    folderName = uiState.folderDisplayName,
-                                    activeCategories = uiState.activeDownloadCategories,
-                                    enabledFileCount = uiState.enabledFolderFiles.size,
-                                    enabledFileBytes = uiState.enabledFolderBytes,
-                                    isCleaning = uiState.isCleaning,
-                                    onCleanEnabled = { onRequestClean(CleanTargetMode.FILES) },
-                                    onDeleteSingle = { viewModel.deleteSingleApk(it) }
-                                )
-                            }
-                            FilesSegment.SCREENSHOTS -> {
-                                ScreenshotLeaderboardCard(
-                                    files = uiState.scannedScreenshots,
-                                    activeCategories = uiState.activeScreenshotCategories,
-                                    expiredCount = uiState.expiredScreenshotCount,
-                                    expiredBytes = uiState.expiredScreenshotBytes,
-                                    totalBytes = uiState.totalScreenshotBytes,
-                                    retentionDays = uiState.scheduleConfig.screenshotMaxAgeDays,
-                                    filter = uiState.screenshotFilter,
-                                    isCleaning = uiState.isCleaning,
-                                    onFilterChange = { viewModel.setScreenshotFilter(it) },
-                                    onRetentionChange = { viewModel.updateScreenshotMaxAgeDays(it) },
-                                    onPurgeExpired = { onRequestClean(CleanTargetMode.SCREENSHOTS) },
-                                    onDeleteSingle = { viewModel.deleteSingleScreenshot(it) }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                AppTab.SCHEDULE -> {
+            AppTab.SCHEDULE -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .fillMaxHeight(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
                     item(key = "schedule_rules") {
                         ScheduleConfigCard(
                             config = uiState.scheduleConfig,
@@ -422,12 +416,43 @@ private fun TabContent(
                         )
                     }
                 }
+            }
 
-                AppTab.HISTORY -> {
+            AppTab.HISTORY -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .fillMaxHeight(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
                     item(key = "history_content") {
                         HistoryCard(
                             stats = uiState.stats,
                             history = uiState.history
+                        )
+                    }
+                }
+            }
+
+            AppTab.FILES -> {
+                // Preserved for legacy routing
+                LazyColumn(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .fillMaxHeight(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    items(uiState.allManagedFolders, key = { "files_folder_${it.id}" }) { folder ->
+                        FolderCard(
+                            folder = folder,
+                            uiState = uiState,
+                            onClick = { viewModel.openFolderDetail(folder.id) }
                         )
                     }
                 }
@@ -442,12 +467,24 @@ private fun SweeperTopBar(
     uiState: UiState,
     onRefresh: () -> Unit,
     onClearHistory: () -> Unit,
-    onOpenInfo: () -> Unit
+    onOpenInfo: () -> Unit,
+    onBackToFolders: () -> Unit
 ) {
     TopAppBar(
         modifier = Modifier.skeuoTopBar(),
         title = {
-            if (uiState.selectedTab == AppTab.OVERVIEW) {
+            if (uiState.activeFolderDetailId != null) {
+                val folderName = uiState.activeManagedFolder?.displayName ?: "Folder"
+                Text(
+                    text = stringResource(R.string.folder_settings_title, folderName),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else if (uiState.selectedTab == AppTab.OVERVIEW) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
                         painter = painterResource(id = R.drawable.ic_apk_cleaner_1793936298908),
@@ -488,6 +525,20 @@ private fun SweeperTopBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+        },
+        navigationIcon = {
+            if (uiState.activeFolderDetailId != null) {
+                SkeuoIconButton(
+                    onClick = onBackToFolders,
+                    modifier = Modifier.testTag("top_bar_back_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back_to_folders),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
         },
         actions = {
@@ -556,7 +607,6 @@ private fun SpinningRefreshButton(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
-    // Drive rotation from frame time so developer "Animator duration scale" only applies 40%.
     val animatorScale = remember(context) {
         Settings.Global.getFloat(
             context.contentResolver,

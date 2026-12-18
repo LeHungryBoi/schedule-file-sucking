@@ -94,11 +94,11 @@ fun QuickCleanCard(
                     Text(
                         text = stringResource(R.string.total_reclaimable_label).uppercase(),
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = FormatUtils.formatBytes(context, totalReclaimableBytes),
@@ -120,8 +120,11 @@ fun QuickCleanCard(
                         } else {
                             stringResource(R.string.all_clear)
                         },
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

@@ -280,4 +280,22 @@
     <string name="no_matching_files">No matching files</string>
     <string name="result_category_item">%1$d %2$s (%3$s)</string>
     <string name="screenshots_rule_disabled_hint">Enable file types in Rules to mark items for purge.</string>
+    <string name="add_folder_title">Add Selected Folder</string>
+    <string name="add_folder_subtitle">Pick any folder from device storage to monitor and clean</string>
+    <string name="custom_folders_section">Custom Folders</string>
+    <string name="monitored_folders_title">Target Folders</string>
+    <string name="folder_settings_title">%1$s Settings</string>
+    <string name="folder_clean_now_button">Clean %1$s (%2$s)</string>
+    <string name="remove_folder_confirm">Remove this folder from Storage Sweeper?</string>
+    <string name="remove_folder_button">Remove Folder</string>
+    <string name="retention_age_label">Retention Threshold</string>
+    <string name="back_to_folders">Back to Folders</string>
+    <string name="clean_folder_dialog_title">Clean %1$s?</string>
+    <string name="clean_folder_dialog_message">This will purge %1$d file(s) from "%2$s", freeing %3$s.</string>
+    <string name="no_custom_folders">No custom folders added yet</string>
+    <string name="folder_card_tap_hint">Tap to view rules &amp; settings</string>
+    <string name="folder_active_badge">Active</string>
+    <string name="folder_paused_badge">Paused</string>
+    <string name="clean_this_folder">Clean This Folder</string>
+    <string name="status_folder_cleaned">Cleaned %1$d file(s) from %2$s, reclaimed %3$s</string>
 </resources>

@@ -587,7 +587,7 @@ private fun ConditionsSection(
 }
 
 @Composable
-private fun SwitchSettingRow(
+internal fun SwitchSettingRow(
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -613,8 +613,8 @@ private fun SwitchSettingRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -622,7 +622,10 @@ private fun SwitchSettingRow(
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Normal
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis

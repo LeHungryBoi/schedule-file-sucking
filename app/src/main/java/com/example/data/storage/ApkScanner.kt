@@ -27,6 +27,32 @@ data class DeleteResult(
 
 class ApkScanner(private val context: Context) {
 
+    suspend fun scanCustomFolder(uriString: String, folderNameFallback: String = ""): ScanResult = withContext(Dispatchers.IO) {
+        val items = mutableListOf<ApkFileInfo>()
+        var folderDisplayName = folderNameFallback.ifEmpty { context.getString(R.string.selected_folder) }
+        var isSaf = false
+
+        try {
+            val treeUri = Uri.parse(uriString)
+            val documentFolder = DocumentFile.fromTreeUri(context, treeUri)
+            if (documentFolder != null && documentFolder.isDirectory) {
+                folderDisplayName = documentFolder.name ?: folderDisplayName
+                isSaf = true
+                scanDocumentFileDirectory(documentFolder, items)
+            }
+        } catch (_: Exception) {
+            // Ignore failure
+        }
+
+        val totalBytes = items.sumOf { it.sizeBytes }
+        ScanResult(
+            files = items.sortedByDescending { it.lastModified },
+            totalBytes = totalBytes,
+            folderPath = folderDisplayName,
+            isSaf = isSaf
+        )
+    }
+
     suspend fun scanApkFiles(customFolderUriString: String? = null): ScanResult = withContext(Dispatchers.IO) {
         val apks = mutableListOf<ApkFileInfo>()
         var folderDisplayName = context.getString(R.string.downloads)

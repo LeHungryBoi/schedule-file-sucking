@@ -7,13 +7,17 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import androidx.core.content.ContextCompat
+import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
+
 import com.example.data.model.ApkFileInfo
 import com.example.data.model.CleanupHistoryItem
 import com.example.data.model.FolderFileCategory
+import com.example.data.model.FolderType
 import com.example.data.model.IntervalUnit
+import com.example.data.model.ManagedFolder
 import com.example.data.model.ScheduleConfig
 import com.example.data.model.ScheduleMode
 import com.example.data.model.ScreenshotFileInfo
@@ -51,12 +55,14 @@ enum class ScreenshotFilter {
 data class CombinedCleanResult(
     val folderBreakdown: Map<FolderFileCategory, Pair<Int, Long>> = emptyMap(),
     val screenshotsDeleted: Int = 0,
-    val screenshotBytes: Long = 0L
+    val screenshotBytes: Long = 0L,
+    val customFolderDeleted: Int = 0,
+    val customFolderBytes: Long = 0L
 ) {
     val folderFilesDeleted: Int get() = folderBreakdown.values.sumOf { it.first }
     val folderBytes: Long get() = folderBreakdown.values.sumOf { it.second }
-    val totalDeleted: Int get() = folderFilesDeleted + screenshotsDeleted
-    val totalBytes: Long get() = folderBytes + screenshotBytes
+    val totalDeleted: Int get() = folderFilesDeleted + screenshotsDeleted + customFolderDeleted
+    val totalBytes: Long get() = folderBytes + screenshotBytes + customFolderBytes
 }
 
 data class UiState(
@@ -68,6 +74,8 @@ data class UiState(
     val folderDisplayName: String = "",
     val scannedScreenshots: List<ScreenshotFileInfo> = emptyList(),
     val totalScreenshotBytes: Long = 0L,
+    val customFolderFiles: Map<String, List<ApkFileInfo>> = emptyMap(),
+    val activeFolderDetailId: String? = null,
     val isScanning: Boolean = false,
     val isCleaning: Boolean = false,
     val lastCleanResult: CombinedCleanResult? = null,
@@ -78,6 +86,12 @@ data class UiState(
     val selectedRuleFolder: TargetFolder = TargetFolder.DOWNLOADS,
     val screenshotFilter: ScreenshotFilter = ScreenshotFilter.ALL
 ) {
+    val allManagedFolders: List<ManagedFolder>
+        get() = scheduleConfig.getAllManagedFolders(customFolderUri, folderDisplayName)
+
+    val activeManagedFolder: ManagedFolder?
+        get() = activeFolderDetailId?.let { id -> allManagedFolders.find { it.id == id } }
+
     val activeDownloadCategories: Set<FolderFileCategory>
         get() = scheduleConfig.downloadsRule.activeCategories
 
@@ -101,6 +115,45 @@ data class UiState(
 
     val expiredScreenshotBytes: Long
         get() = eligibleScreenshots.sumOf { it.sizeBytes }
+
+    fun getFilesForFolder(folder: ManagedFolder): List<ApkFileInfo> {
+        return when (folder.type) {
+            FolderType.DOWNLOADS -> scannedFolderFiles
+            FolderType.SCREENSHOTS -> emptyList()
+            FolderType.CUSTOM -> customFolderFiles[folder.id] ?: emptyList()
+        }
+    }
+
+    fun getReclaimableForFolder(folder: ManagedFolder): Pair<Int, Long> {
+        if (!folder.isEnabled) return 0 to 0L
+        return when (folder.type) {
+            FolderType.DOWNLOADS -> {
+                val matching = scannedFolderFiles.filter { it.category in folder.activeCategories }
+                matching.size to matching.sumOf { it.sizeBytes }
+            }
+            FolderType.SCREENSHOTS -> {
+                expiredScreenshotCount to expiredScreenshotBytes
+            }
+            FolderType.CUSTOM -> {
+                val files = customFolderFiles[folder.id] ?: emptyList()
+                val now = System.currentTimeMillis()
+                val maxAgeMillis = folder.retentionDays.toLong() * 24L * 60L * 60L * 1000L
+                val matching = files.filter { file ->
+                    val catMatches = file.category in folder.activeCategories
+                    val ageMatches = if (folder.retentionDays > 0) (now - file.lastModified) >= maxAgeMillis else true
+                    catMatches && ageMatches
+                }
+                matching.size to matching.sumOf { it.sizeBytes }
+            }
+        }
+    }
+
+    val totalReclaimableBytesAcrossAllFolders: Long
+        get() = allManagedFolders.sumOf { getReclaimableForFolder(it).second }
+
+    val totalReclaimableCountAcrossAllFolders: Int
+        get() = allManagedFolders.sumOf { getReclaimableForFolder(it).first }
+
 }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -129,6 +182,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (ageChanged) {
                     scanScreenshots(config.screenshotMaxAgeDays)
                 }
+                scanCustomFolders(config.customFolders)
             }
         }
         viewModelScope.launch {
@@ -150,7 +204,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectTab(tab: AppTab) {
-        _uiState.update { it.copy(selectedTab = tab) }
+        _uiState.update { it.copy(selectedTab = tab, activeFolderDetailId = null) }
     }
 
     fun selectFilesSegment(segment: FilesSegment) {
@@ -163,6 +217,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectRuleFolder(folder: TargetFolder) {
         _uiState.update { it.copy(selectedRuleFolder = folder) }
+    }
+
+    fun openFolderDetail(folderId: String) {
+        _uiState.update { it.copy(activeFolderDetailId = folderId) }
+    }
+
+    fun closeFolderDetail() {
+        _uiState.update { it.copy(activeFolderDetailId = null) }
     }
 
     fun setScreenshotFilter(filter: ScreenshotFilter) {
@@ -232,6 +294,97 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         scanScreenshots(clamped)
     }
 
+    // --- Dynamic Multi-Folder Rule Handlers ---
+
+    fun toggleFolderEnabledById(folderId: String, enabled: Boolean) {
+        val folder = _uiState.value.allManagedFolders.find { it.id == folderId } ?: return
+        viewModelScope.launch {
+            prefs.updateFolderRule(
+                folderId = folderId,
+                isEnabled = enabled,
+                enabledCategories = folder.enabledCategories,
+                retentionDays = folder.retentionDays
+            )
+        }
+    }
+
+    fun toggleFolderCategoryById(folderId: String, category: FolderFileCategory) {
+        val folder = _uiState.value.allManagedFolders.find { it.id == folderId } ?: return
+        val current = folder.enabledCategories
+        val updated = if (category in current) current - category else current + category
+        viewModelScope.launch {
+            prefs.updateFolderRule(
+                folderId = folderId,
+                isEnabled = folder.isEnabled,
+                enabledCategories = updated,
+                retentionDays = folder.retentionDays
+            )
+        }
+    }
+
+    fun updateFolderRetentionDaysById(folderId: String, days: Int) {
+        val folder = _uiState.value.allManagedFolders.find { it.id == folderId } ?: return
+        val clamped = days.coerceAtLeast(1)
+        viewModelScope.launch {
+            prefs.updateFolderRule(
+                folderId = folderId,
+                isEnabled = folder.isEnabled,
+                enabledCategories = folder.enabledCategories,
+                retentionDays = clamped
+            )
+            if (folder.type == FolderType.SCREENSHOTS) {
+                scanScreenshots(clamped)
+            }
+        }
+    }
+
+
+
+    fun addCustomFolder(treeUri: Uri) {
+        try {
+            context.contentResolver.takePersistableUriPermission(
+                treeUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        } catch (_: Exception) {}
+
+        val doc = DocumentFile.fromTreeUri(context, treeUri)
+        val name = doc?.name ?: context.getString(R.string.selected_folder)
+        val path = doc?.uri?.path ?: name
+        val newFolder = ManagedFolder.createCustom(
+            displayName = name,
+            treeUriString = treeUri.toString(),
+            pathHint = path
+        )
+
+        viewModelScope.launch {
+            prefs.addCustomFolder(newFolder)
+            scanSingleCustomFolder(newFolder)
+            _uiState.update {
+                it.copy(
+                    activeFolderDetailId = newFolder.id,
+                    statusMessage = "Added folder \"$name\""
+                )
+            }
+        }
+    }
+
+    fun removeCustomFolder(folderId: String) {
+        val folder = _uiState.value.allManagedFolders.find { it.id == folderId }
+        val name = folder?.displayName ?: ""
+        viewModelScope.launch {
+            prefs.removeCustomFolder(folderId)
+            _uiState.update {
+                it.copy(
+                    activeFolderDetailId = if (it.activeFolderDetailId == folderId) null else it.activeFolderDetailId,
+                    statusMessage = if (name.isNotEmpty()) "Removed \"$name\"" else null
+                )
+            }
+        }
+    }
+
+    // --- Schedule & Constraints Settings ---
+
     fun updateScheduleMode(mode: ScheduleMode) {
         saveAndReschedule(_uiState.value.scheduleConfig.copy(mode = mode))
     }
@@ -278,11 +431,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // --- Scanning Operations ---
+
     fun scanAllNow() {
         viewModelScope.launch {
             _uiState.update { it.copy(isScanning = true) }
             val folderResult = apkScanner.scanApkFiles(_uiState.value.customFolderUri)
             val shotResult = screenshotScanner.scanScreenshots(_uiState.value.scheduleConfig.screenshotMaxAgeDays)
+            scanCustomFolders(_uiState.value.scheduleConfig.customFolders)
             _uiState.update {
                 it.copy(
                     isScanning = false,
@@ -318,6 +474,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    private fun scanCustomFolders(folders: List<ManagedFolder>) {
+        viewModelScope.launch {
+            val newMap = _uiState.value.customFolderFiles.toMutableMap()
+            for (f in folders) {
+                val uri = f.treeUriString ?: continue
+                val res = apkScanner.scanCustomFolder(uri, f.displayName)
+                newMap[f.id] = res.files
+            }
+            _uiState.update { it.copy(customFolderFiles = newMap) }
+        }
+    }
+
+    private fun scanSingleCustomFolder(folder: ManagedFolder) {
+        val uri = folder.treeUriString ?: return
+        viewModelScope.launch {
+            val res = apkScanner.scanCustomFolder(uri, folder.displayName)
+            _uiState.update {
+                val map = it.customFolderFiles.toMutableMap()
+                map[folder.id] = res.files
+                it.copy(customFolderFiles = map)
+            }
+        }
+    }
+
+    // --- Cleaning Operations ---
 
     private suspend fun deleteFolderFilesByCategory(
         files: List<ApkFileInfo>
@@ -390,13 +572,65 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun cleanSpecificFolder(folderId: String) {
+        val folder = _uiState.value.allManagedFolders.find { it.id == folderId } ?: return
+        when (folder.type) {
+            FolderType.DOWNLOADS -> cleanFolderFilesOnly()
+            FolderType.SCREENSHOTS -> cleanExpiredScreenshotsOnly()
+            FolderType.CUSTOM -> {
+                val files = _uiState.value.customFolderFiles[folder.id] ?: emptyList()
+                val now = System.currentTimeMillis()
+                val maxAgeMillis = folder.retentionDays.toLong() * 24L * 60L * 60L * 1000L
+                val eligible = files.filter { file ->
+                    val catMatches = file.category in folder.activeCategories
+                    val ageMatches = if (folder.retentionDays > 0) (now - file.lastModified) >= maxAgeMillis else true
+                    catMatches && ageMatches
+                }
+                if (eligible.isEmpty()) return
+
+                viewModelScope.launch {
+                    _uiState.update { it.copy(isCleaning = true) }
+                    val breakdown = deleteFolderFilesByCategory(eligible)
+                    val totalDeleted = breakdown.values.sumOf { it.first }
+                    val totalBytes = breakdown.values.sumOf { it.second }
+
+                    prefs.recordCleanupRun(
+                        folderCategoryCounts = breakdown.mapValues { it.value.first },
+                        bytesReclaimed = totalBytes,
+                        isAutomated = false
+                    )
+
+                    _uiState.update {
+                        it.copy(
+                            isCleaning = false,
+                            lastCleanResult = CombinedCleanResult(
+                                customFolderDeleted = totalDeleted,
+                                customFolderBytes = totalBytes
+                            ),
+                            statusMessage = context.getString(
+                                R.string.status_folder_cleaned,
+                                totalDeleted,
+                                folder.displayName,
+                                com.example.util.FormatUtils.formatBytes(context, totalBytes)
+                            )
+                        )
+                    }
+                    scanSingleCustomFolder(folder)
+                }
+            }
+        }
+    }
+
     fun cleanAllPending() {
         viewModelScope.launch {
             _uiState.update { it.copy(isCleaning = true) }
+
+            // 1. Clean downloads
             val breakdown = deleteFolderFilesByCategory(_uiState.value.enabledFolderFiles)
             val folderDeleted = breakdown.values.sumOf { it.first }
             val folderBytes = breakdown.values.sumOf { it.second }
 
+            // 2. Clean screenshots
             var shotCount = 0
             var shotBytes = 0L
             val expiredShots = _uiState.value.eligibleScreenshots
@@ -406,10 +640,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 shotBytes = shotDel.bytesReclaimed
             }
 
+            // 3. Clean custom folders
+            var customCount = 0
+            var customBytes = 0L
+            val now = System.currentTimeMillis()
+            for (customFolder in _uiState.value.scheduleConfig.customFolders) {
+                if (!customFolder.isEnabled || customFolder.activeCategories.isEmpty()) continue
+                val files = _uiState.value.customFolderFiles[customFolder.id] ?: emptyList()
+                val maxAgeMillis = customFolder.retentionDays.toLong() * 24L * 60L * 60L * 1000L
+                val matching = files.filter { f ->
+                    val catMatches = f.category in customFolder.activeCategories
+                    val ageMatches = if (customFolder.retentionDays > 0) (now - f.lastModified) >= maxAgeMillis else true
+                    catMatches && ageMatches
+                }
+                if (matching.isNotEmpty()) {
+                    val customDel = deleteFolderFilesByCategory(matching)
+                    customCount += customDel.values.sumOf { it.first }
+                    customBytes += customDel.values.sumOf { it.second }
+                }
+            }
+
+            val totalBytes = folderBytes + shotBytes + customBytes
+
             prefs.recordCleanupRun(
                 folderCategoryCounts = breakdown.mapValues { it.value.first },
                 screenshotsDeleted = shotCount,
-                bytesReclaimed = folderBytes + shotBytes,
+                bytesReclaimed = totalBytes,
                 isAutomated = false
             )
 
@@ -419,11 +675,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     lastCleanResult = CombinedCleanResult(
                         folderBreakdown = breakdown,
                         screenshotsDeleted = shotCount,
-                        screenshotBytes = shotBytes
+                        screenshotBytes = shotBytes,
+                        customFolderDeleted = customCount,
+                        customFolderBytes = customBytes
                     ),
                     statusMessage = context.getString(
                         R.string.status_cleaned_all,
-                        folderDeleted,
+                        folderDeleted + customCount,
                         shotCount
                     )
                 )
@@ -442,6 +700,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     isAutomated = false
                 )
                 scanApks()
+                _uiState.value.scheduleConfig.customFolders.forEach { scanSingleCustomFolder(it) }
             }
         }
     }

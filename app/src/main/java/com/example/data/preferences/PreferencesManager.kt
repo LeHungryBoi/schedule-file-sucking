@@ -13,7 +13,9 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.CleanupHistoryItem
 import com.example.data.model.FolderCleanRule
 import com.example.data.model.FolderFileCategory
+import com.example.data.model.FolderType
 import com.example.data.model.IntervalUnit
+import com.example.data.model.ManagedFolder
 import com.example.data.model.ScheduleConfig
 import com.example.data.model.ScheduleMode
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +36,7 @@ class PreferencesManager(private val context: Context) {
         private val KEY_DOWNLOADS_CATEGORIES = stringSetPreferencesKey("downloads_categories")
         private val KEY_SCREENSHOTS_RULE_ENABLED = booleanPreferencesKey("screenshots_rule_enabled")
         private val KEY_SCREENSHOTS_CATEGORIES = stringSetPreferencesKey("screenshots_categories")
+        private val KEY_CUSTOM_FOLDERS_JSON = stringPreferencesKey("custom_folders_json")
 
         // Legacy flat keys (read once for migration when new keys are absent)
         private val LEGACY_CLEAN_APKS = booleanPreferencesKey("clean_apks_enabled")
@@ -78,6 +81,8 @@ class PreferencesManager(private val context: Context) {
             ?: prefs[LEGACY_CLEAN_SCREENSHOTS]
             ?: true
 
+        val customFolders = prefs[KEY_CUSTOM_FOLDERS_JSON]?.let(::parseCustomFoldersJson) ?: emptyList()
+
         val screenshotMaxAgeDays = (prefs[KEY_SCREENSHOT_MAX_AGE_DAYS] ?: 1).coerceAtLeast(1)
         val modeStr = prefs[KEY_SCHEDULE_MODE] ?: ScheduleMode.INTERVAL.name
         val mode = try { ScheduleMode.valueOf(modeStr) } catch (_: Exception) { ScheduleMode.INTERVAL }
@@ -102,6 +107,7 @@ class PreferencesManager(private val context: Context) {
                 enabledCategories = screenshotsCategories
             ),
             screenshotMaxAgeDays = screenshotMaxAgeDays,
+            customFolders = customFolders,
             mode = mode,
             intervalValue = intervalValue,
             intervalUnit = unit,
@@ -141,6 +147,7 @@ class PreferencesManager(private val context: Context) {
             prefs[KEY_DOWNLOADS_CATEGORIES] = config.downloadsRule.enabledCategories.mapTo(mutableSetOf()) { it.name }
             prefs[KEY_SCREENSHOTS_RULE_ENABLED] = config.screenshotsRule.isEnabled
             prefs[KEY_SCREENSHOTS_CATEGORIES] = config.screenshotsRule.enabledCategories.mapTo(mutableSetOf()) { it.name }
+            prefs[KEY_CUSTOM_FOLDERS_JSON] = serializeCustomFoldersJson(config.customFolders)
             prefs[KEY_SCREENSHOT_MAX_AGE_DAYS] = config.screenshotMaxAgeDays
             prefs[KEY_SCHEDULE_MODE] = config.mode.name
             prefs[KEY_INTERVAL_VALUE] = config.intervalValue
@@ -151,6 +158,66 @@ class PreferencesManager(private val context: Context) {
             prefs[KEY_REQUIRE_BATTERY_NOT_LOW] = config.requireBatteryNotLow
             prefs[KEY_REQUIRE_CHARGING] = config.requireCharging
             prefs[KEY_NOTIFY_ON_CLEANUP] = config.notifyOnCleanup
+        }
+    }
+
+    suspend fun addCustomFolder(folder: ManagedFolder) {
+        context.dataStore.edit { prefs ->
+            val list = (prefs[KEY_CUSTOM_FOLDERS_JSON]?.let(::parseCustomFoldersJson) ?: emptyList()).toMutableList()
+            val existingIndex = list.indexOfFirst {
+                it.id == folder.id || (it.treeUriString != null && it.treeUriString == folder.treeUriString)
+            }
+            if (existingIndex >= 0) {
+                list[existingIndex] = folder
+            } else {
+                list.add(folder)
+            }
+            prefs[KEY_CUSTOM_FOLDERS_JSON] = serializeCustomFoldersJson(list)
+        }
+    }
+
+    suspend fun removeCustomFolder(folderId: String) {
+        context.dataStore.edit { prefs ->
+            val list = (prefs[KEY_CUSTOM_FOLDERS_JSON]?.let(::parseCustomFoldersJson) ?: emptyList()).toMutableList()
+            list.removeAll { it.id == folderId }
+            prefs[KEY_CUSTOM_FOLDERS_JSON] = serializeCustomFoldersJson(list)
+        }
+    }
+
+    suspend fun updateFolderRule(
+        folderId: String,
+        isEnabled: Boolean,
+        enabledCategories: Set<FolderFileCategory>,
+        retentionDays: Int? = null
+    ) {
+        context.dataStore.edit { prefs ->
+            when (folderId) {
+                ManagedFolder.ID_DOWNLOADS -> {
+                    prefs[KEY_DOWNLOADS_RULE_ENABLED] = isEnabled
+                    prefs[KEY_DOWNLOADS_CATEGORIES] = enabledCategories.mapTo(mutableSetOf()) { it.name }
+                }
+                ManagedFolder.ID_SCREENSHOTS -> {
+                    prefs[KEY_SCREENSHOTS_RULE_ENABLED] = isEnabled
+                    prefs[KEY_SCREENSHOTS_CATEGORIES] = enabledCategories.mapTo(mutableSetOf()) { it.name }
+                    if (retentionDays != null) {
+                        prefs[KEY_SCREENSHOT_MAX_AGE_DAYS] = retentionDays.coerceAtLeast(1)
+                    }
+                }
+                else -> {
+                    val list = (prefs[KEY_CUSTOM_FOLDERS_JSON]?.let(::parseCustomFoldersJson) ?: emptyList()).toMutableList()
+                    val idx = list.indexOfFirst { it.id == folderId }
+                    if (idx >= 0) {
+                        val current = list[idx]
+                        val updated = current.copy(
+                            isEnabled = isEnabled,
+                            enabledCategories = enabledCategories,
+                            retentionDays = retentionDays ?: current.retentionDays
+                        )
+                        list[idx] = updated
+                        prefs[KEY_CUSTOM_FOLDERS_JSON] = serializeCustomFoldersJson(list)
+                    }
+                }
+            }
         }
     }
 
@@ -227,6 +294,67 @@ class PreferencesManager(private val context: Context) {
                 }
             }
         }
+    }
+
+    private fun parseCustomFoldersJson(jsonStr: String): List<ManagedFolder> {
+        return try {
+            val array = JSONArray(jsonStr)
+            val list = mutableListOf<ManagedFolder>()
+            for (i in 0 until array.length()) {
+                val obj = array.getJSONObject(i)
+                val id = obj.optString("id", "")
+                if (id.isEmpty()) continue
+                val displayName = obj.optString("displayName", "Custom Folder")
+                val pathHint = obj.optString("pathHint", displayName)
+                val treeUriString = obj.optString("treeUriString", "").takeIf { it.isNotEmpty() && it != "null" }
+                val isEnabled = obj.optBoolean("isEnabled", true)
+                val retentionDays = obj.optInt("retentionDays", 0)
+                val categoriesArray = obj.optJSONArray("enabledCategories")
+                val categories = mutableSetOf<FolderFileCategory>()
+                if (categoriesArray != null) {
+                    for (j in 0 until categoriesArray.length()) {
+                        val catName = categoriesArray.optString(j)
+                        try {
+                            categories.add(FolderFileCategory.valueOf(catName))
+                        } catch (_: Exception) {}
+                    }
+                }
+                list.add(
+                    ManagedFolder(
+                        id = id,
+                        type = FolderType.CUSTOM,
+                        displayName = displayName,
+                        pathHint = pathHint,
+                        treeUriString = treeUriString,
+                        isEnabled = isEnabled,
+                        enabledCategories = categories,
+                        retentionDays = retentionDays
+                    )
+                )
+            }
+            list
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun serializeCustomFoldersJson(folders: List<ManagedFolder>): String {
+        val array = JSONArray()
+        for (f in folders) {
+            val obj = JSONObject().apply {
+                put("id", f.id)
+                put("displayName", f.displayName)
+                put("pathHint", f.pathHint)
+                put("treeUriString", f.treeUriString ?: "")
+                put("isEnabled", f.isEnabled)
+                put("retentionDays", f.retentionDays)
+                val catsArray = JSONArray()
+                f.enabledCategories.forEach { catsArray.put(it.name) }
+                put("enabledCategories", catsArray)
+            }
+            array.put(obj)
+        }
+        return array.toString()
     }
 
     private fun parseHistoryJson(jsonStr: String): List<CleanupHistoryItem> {

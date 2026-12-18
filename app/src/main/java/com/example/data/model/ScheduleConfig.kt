@@ -22,7 +22,7 @@ data class FolderCleanRule(
         get() = if (isEnabled) enabledCategories else emptySet()
 
     val hasActiveTargets: Boolean
-        get() = activeCategories.isNotEmpty()
+        get() = isEnabled && activeCategories.isNotEmpty()
 }
 
 enum class IntervalUnit(@param:StringRes val labelRes: Int, val daysMultiplier: Long) {
@@ -42,6 +42,7 @@ data class ScheduleConfig(
         enabledCategories = setOf(FolderFileCategory.IMAGES)
     ),
     val screenshotMaxAgeDays: Int = 1, // Keep screenshot-folder files up to N days old
+    val customFolders: List<ManagedFolder> = emptyList(),
     val mode: ScheduleMode = ScheduleMode.INTERVAL,
     val intervalValue: Int = 1,
     val intervalUnit: IntervalUnit = IntervalUnit.DAYS,
@@ -53,11 +54,30 @@ data class ScheduleConfig(
     val notifyOnCleanup: Boolean = true
 ) {
     val hasAnyActiveTarget: Boolean
-        get() = downloadsRule.hasActiveTargets || screenshotsRule.hasActiveTargets
+        get() = downloadsRule.hasActiveTargets || screenshotsRule.hasActiveTargets || customFolders.any { it.hasActiveTargets }
 
     fun ruleFor(folder: TargetFolder): FolderCleanRule = when (folder) {
         TargetFolder.DOWNLOADS -> downloadsRule
         TargetFolder.SCREENSHOTS -> screenshotsRule
+    }
+
+    fun getAllManagedFolders(downloadsUri: String? = null, downloadsDisplayName: String = "Downloads"): List<ManagedFolder> {
+        val builtIns = listOf(
+            ManagedFolder.createDownloads(
+                displayName = downloadsDisplayName,
+                uri = downloadsUri,
+                rule = downloadsRule
+            ),
+            ManagedFolder.createScreenshots(
+                rule = screenshotsRule,
+                retentionDays = screenshotMaxAgeDays
+            )
+        )
+        return builtIns + customFolders
+    }
+
+    fun findFolderById(id: String, downloadsUri: String? = null, downloadsDisplayName: String = "Downloads"): ManagedFolder? {
+        return getAllManagedFolders(downloadsUri, downloadsDisplayName).find { it.id == id }
     }
 
     /**

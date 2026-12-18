@@ -40,11 +40,11 @@ class ApkCleanupWorker(
         val folderCounts = mutableMapOf<FolderFileCategory, Int>()
         var folderBytes = 0L
 
-        // 1. Clean enabled file categories in Downloads / custom folder
+        // 1. Clean enabled file categories in Downloads folder
         val activeDownloadCategories = config.downloadsRule.activeCategories
+        val apkScanner = ApkScanner(appContext)
         if (activeDownloadCategories.isNotEmpty()) {
             val customFolderUri = prefs.customFolderUriFlow.first()
-            val apkScanner = ApkScanner(appContext)
             val folderScanResult = apkScanner.scanApkFiles(customFolderUri)
 
             for (category in activeDownloadCategories) {
@@ -52,7 +52,35 @@ class ApkCleanupWorker(
                 if (matching.isNotEmpty()) {
                     val deleteResult = apkScanner.deleteApkFiles(matching)
                     if (deleteResult.deletedCount > 0) {
-                        folderCounts[category] = deleteResult.deletedCount
+                        folderCounts[category] = (folderCounts[category] ?: 0) + deleteResult.deletedCount
+                        folderBytes += deleteResult.bytesReclaimed
+                    }
+                }
+            }
+        }
+
+        // 1b. Clean enabled custom folders
+        for (customFolder in config.customFolders) {
+            val uri = customFolder.treeUriString ?: continue
+            val activeCats = customFolder.activeCategories
+            if (!customFolder.isEnabled || activeCats.isEmpty()) continue
+
+            val scanRes = apkScanner.scanCustomFolder(uri, customFolder.displayName)
+            val now = System.currentTimeMillis()
+            val maxAgeMillis = customFolder.retentionDays.toLong() * 24L * 60L * 60L * 1000L
+
+            for (category in activeCats) {
+                val matching = scanRes.files.filter { file ->
+                    val catMatches = file.category == category
+                    val ageMatches = if (customFolder.retentionDays > 0) {
+                        (now - file.lastModified) >= maxAgeMillis
+                    } else true
+                    catMatches && ageMatches
+                }
+                if (matching.isNotEmpty()) {
+                    val deleteResult = apkScanner.deleteApkFiles(matching)
+                    if (deleteResult.deletedCount > 0) {
+                        folderCounts[category] = (folderCounts[category] ?: 0) + deleteResult.deletedCount
                         folderBytes += deleteResult.bytesReclaimed
                     }
                 }

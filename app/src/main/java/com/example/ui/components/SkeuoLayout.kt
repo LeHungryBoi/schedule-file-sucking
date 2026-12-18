@@ -58,11 +58,11 @@ fun SkeuoSectionHeader(
         Text(
             text = title.uppercase(),
             style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.9.sp,
-                fontSize = 11.sp
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                fontSize = 12.sp
             ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -204,28 +204,29 @@ fun SkeuoSoftIcon(
 }
 
 /**
- * Lightweight flat-tinted status pill to avoid stacking recessed bevels inside raised rows.
+ * High-contrast flat-tinted status pill with distinct borders and legible typography.
  */
 @Composable
 fun SkeuoTag(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
-    backgroundColor: Color = color.copy(alpha = 0.12f)
+    backgroundColor: Color = if (isSystemInDarkTheme()) color.copy(alpha = 0.22f) else color.copy(alpha = 0.14f)
 ) {
+    val dark = isSystemInDarkTheme()
     val shape = RoundedCornerShape(6.dp)
     Box(
         modifier = modifier
             .clip(shape)
             .background(backgroundColor)
-            .border(0.75.dp, color.copy(alpha = 0.30f), shape)
-            .padding(horizontal = 7.dp, vertical = 3.dp)
+            .border(1.dp, color.copy(alpha = if (dark) 0.50f else 0.38f), shape)
+            .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.5.sp
             ),
             color = color,
             maxLines = 1,
