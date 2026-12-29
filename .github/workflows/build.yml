@@ -24,13 +24,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
-
       # Only gradle-wrapper.properties is committed; there is no gradlew script/jar.
+      # The runner image already ships the Android SDK (ANDROID_HOME), so no
+      # separate SDK setup step is needed.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
